@@ -1,0 +1,6 @@
+/sbin/sfdisk
+/sbin/mke2fs
+/etc/mke2fs.conf
+/sbin/extlinux
+/usr/bin/bsdtar
+/usr/bin/cmp

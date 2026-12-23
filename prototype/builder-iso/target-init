@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+/bin/busybox --install -s
+trap 'poweroff -f' EXIT
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+modprobe sd_mod
+modprobe ext4
+mkdir -p /newroot
+mount -t ext4 /dev/sda2 /newroot
+echo "TARGET kernel $(uname -r)"
+chroot /newroot /bin/sh -ec '
+    grep -E "^(ID|VERSION_ID)=" /etc/os-release
+    stat -c "%u:%g %a %n" /usr/bin/chage
+    readlink /bin
+'
+umount /newroot
+echo 'TARGET OK'

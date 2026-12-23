@@ -7,20 +7,46 @@ mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 modprobe sr_mod
 modprobe isofs
+modprobe sd_mod
+modprobe ext4
 
-mkdir /input
-for disk in /dev/sr*; do
-    mount -t iso9660 -o ro,nodev,nosuid,noexec "$disk" /input || continue
-    if [ -d /input/boxdwel ]; then
-        if [ ! -f /input/boxdwel/message ]; then
-            echo 'BOXDWEL MISSING_INPUT'
-        elif printf 'hello boxdwel\n' | cmp -s - /input/boxdwel/message; then
-            echo 'BOXDWEL OK'
-        else
-            echo 'BOXDWEL INVALID_INPUT'
-        fi
-        exit
-    fi
-    umount /input
-done
-echo 'BOXDWEL NO_INPUT_MEDIA'
+mkdir -p /builder /input /boot /newroot
+mount -t iso9660 -o ro,nodev,nosuid,noexec /dev/sr0 /builder
+mount -t iso9660 -o ro,nodev,nosuid,noexec /dev/sr1 /input
+archive=/input/boxdwel/rootfs.tar.gz
+if [ ! -f "$archive" ]; then
+    echo 'BOXDWEL MISSING_INPUT'
+    exit 1
+fi
+
+# shortcut: one blank 512 MiB QEMU disk, replace with an explicit disk identity for VirtualBox.
+if [ "$(cat /sys/class/dmi/id/product_name)" != boxdwel-m2 ] ||
+   [ "$(cat /sys/block/sda/size)" != 1048576 ] ||
+   ! /usr/bin/cmp -s -n 536870912 /dev/sda /dev/zero; then
+    echo 'BOXDWEL UNSAFE_DISK'
+    exit 1
+fi
+echo "Blank target disk verified"
+sfdisk /dev/sda <<'TABLE'
+label: dos
+start=2048, size=131072, type=83, bootable
+type=83
+TABLE
+mke2fs -q -t ext4 -O ^64bit,^metadata_csum /dev/sda1
+mke2fs -q -t ext4 /dev/sda2
+mount -t ext4 -o nodev,nosuid,noexec /dev/sda2 /newroot
+# Treat warnings (including stripped leading slashes) as invalid input.
+if ! bsdtar --chroot --numeric-owner -xpf "$archive" -C /newroot 2>/tar.err || [ -s /tar.err ]; then
+    echo 'BOXDWEL INVALID_ARCHIVE'
+    exit 1
+fi
+umount /newroot
+
+mount -t ext4 /dev/sda1 /boot
+cp /builder/vmlinuz /builder/target/initrd /builder/isolinux/ldlinux.c32 /boot/
+cp /builder/isolinux/isolinux.cfg /boot/extlinux.conf
+extlinux --install /boot
+umount /boot
+dd if=/builder/target/mbr.bin of=/dev/sda bs=440 count=1 conv=notrunc
+sync
+echo 'BOXDWEL OK'
