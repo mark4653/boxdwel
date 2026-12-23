@@ -3,12 +3,14 @@
 package builder
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -20,24 +22,16 @@ func run(t *testing.T, name string, args ...string) {
 	}
 }
 
-func boot(t *testing.T, disk string, args ...string) ([]byte, error) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	base := []string{"-accel", "tcg", "-m", "512M", "-nic", "none", "-no-reboot",
+func qemu(ctx context.Context, disk string, args ...string) *exec.Cmd {
+	base := []string{"-accel", "tcg", "-m", "512M", "-no-reboot",
 		"-display", "none", "-monitor", "none", "-serial", "stdio",
 		"-drive", "file=" + disk + ",format=raw,index=0"}
 	vm := exec.CommandContext(ctx, "qemu-system-x86_64", append(base, args...)...)
 	vm.Stderr = os.Stderr
-	serial, err := vm.Output()
-	t.Logf("serial:\n%s", serial)
-	if ctx.Err() != nil {
-		err = ctx.Err()
-	}
-	return serial, err
+	return vm
 }
 
-func buildDisk(t *testing.T, rootfs string) (string, []byte, error) {
+func buildDisk(t *testing.T, rootfs, key string) (string, []byte, error) {
 	t.Helper()
 	dir := t.TempDir()
 	input := filepath.Join(dir, "input", "boxdwel")
@@ -47,35 +41,143 @@ func buildDisk(t *testing.T, rootfs string) (string, []byte, error) {
 	if rootfs != "" {
 		run(t, "cp", rootfs, filepath.Join(input, "rootfs.tar.gz"))
 	}
+	if key != "" {
+		run(t, "cp", key+".pub", filepath.Join(input, "user.pub"))
+	}
 	iso := filepath.Join(dir, "input.iso")
 	run(t, "xorriso", "-as", "mkisofs", "-quiet", "-R", "-o", iso, filepath.Dir(input))
 	disk := filepath.Join(dir, "target.raw")
 	run(t, "truncate", "-s", "512M", disk)
-	serial, err := boot(t, disk, "-smbios", "type=1,product=boxdwel-m2", "-boot", "d",
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	serial, err := qemu(ctx, disk, "-smbios", "type=1,product=boxdwel-m2", "-boot", "d", "-nic", "none",
 		"-drive", "file=builder.iso,format=raw,media=cdrom,index=2,readonly=on",
-		"-drive", "file="+iso+",format=raw,media=cdrom,index=3,readonly=on")
+		"-drive", "file="+iso+",format=raw,media=cdrom,index=3,readonly=on").Output()
+	t.Logf("serial:\n%s", serial)
+	if ctx.Err() != nil {
+		err = ctx.Err()
+	}
 	return disk, serial, err
 }
 
+func keyPair(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "key")
+	run(t, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "probe", "-f", path)
+	return path
+}
+
 func TestBoot(t *testing.T) {
-	disk, serial, err := buildDisk(t, "/out/rootfs.tar.gz")
+	key := keyPair(t)
+	disk, serial, err := buildDisk(t, "/out/rootfs.tar.gz", key)
 	if err := Result(serial, err); err != nil {
 		t.Fatal(err)
 	}
 
-	serial, err = boot(t, disk, "-boot", "c")
+	first := workspace(t, disk, key, "accept-new")
+	second := workspace(t, disk, key, "yes")
+	if !bytes.Equal(first, second) || len(bytes.TrimSpace(first)) != 32 {
+		t.Fatal("machine ID missing or changed")
+	}
+	t.Log("work file, host key and machine ID survived a cold boot")
+}
+
+func workspace(t *testing.T, disk, key, strict string) []byte {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	vm := qemu(ctx, disk, "-boot", "c", "-nic", "user,model=e1000,restrict=on,hostfwd=tcp:127.0.0.1:2222-:22")
+	stdout, err := vm.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"ID=ubuntu", "VERSION_ID=\"24.04\"", "0:42 2755 /usr/bin/chage", "usr/bin", "TARGET OK"} {
-		if !bytes.Contains(serial, []byte(want+"\r\n")) {
-			t.Errorf("missing %q", want)
+	if err := vm.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if t.Failed() {
+			cancel()
+		}
+		if err := vm.Wait(); err != nil && !t.Failed() {
+			t.Error(err)
+		}
+	}()
+
+	var id []byte
+	var poweredOff bool
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
+		t.Log(scanner.Text())
+		if strings.Contains(scanner.Text(), "reboot: Power down") {
+			poweredOff = true
+		}
+		if scanner.Text() != "TARGET READY" {
+			continue
+		}
+		ssh := func(identity, method, command string) ([]byte, error) {
+			cmd := exec.CommandContext(ctx, "ssh", "-tt", "-F", "/dev/null", "-p", "2222", "-i", identity,
+				"-oBatchMode=yes", "-oIdentitiesOnly=yes", "-oConnectTimeout=5", "-oLogLevel=ERROR",
+				"-oUserKnownHostsFile="+key+".hosts", "-oStrictHostKeyChecking="+strict,
+				"-oPreferredAuthentications="+method, "developer@127.0.0.1", command)
+			// Keep stdin open until Wait so SSH doesn't hang up the guest PTY at startup.
+			if _, err := cmd.StdinPipe(); err != nil {
+				t.Fatal(err)
+			}
+			return cmd.CombinedOutput()
+		}
+		script := `set -eux
+tty
+test -t 0
+test -t 1
+test "$(id -un)" = developer
+test "$(id -u)" = 1000
+test "$(sudo -n id -u)" = 0
+sudo -n apt-get -qq check
+grep -qx ID=ubuntu /etc/os-release
+grep -qx 'VERSION_ID="24.04"' /etc/os-release
+test "$(stat -c "%u:%g %a" /usr/bin/chage)" = "0:42 2755"
+test "$(readlink /bin)" = usr/bin
+`
+		if strict == "accept-new" {
+			script += "echo boxdwel > ~/work"
+		} else {
+			script += `test "$(cat ~/work)" = boxdwel`
+		}
+		out, err := ssh(key, "publickey", script+"\ncat /etc/machine-id")
+		if err != nil {
+			t.Errorf("SSH workspace: %v\n%s", err, out)
+		} else {
+			out = bytes.TrimSpace(out)
+			id = out[bytes.LastIndexByte(out, '\n')+1:]
+			t.Log("SSH terminal: developer (1000), sudo -n id -u = 0, apt-get check passed")
+		}
+		if err == nil && strict == "accept-new" {
+			for method, identity := range map[string]string{"publickey": keyPair(t), "password": key} {
+				out, err := ssh(identity, method, "true")
+				if err == nil || !bytes.Contains(out, []byte("Permission denied (publickey)")) {
+					t.Fatalf("expected %s refusal, got %v: %s", method, err, out)
+				}
+				t.Logf("refused %s, only publickey offered", method)
+			}
+		}
+		if out, err := ssh(key, "publickey", "sudo -n /opt/boxdwel/busybox poweroff"); err != nil {
+			t.Logf("SSH during poweroff: %v %s", err, out)
 		}
 	}
+	if err := scanner.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if id == nil {
+		t.Fatal("no machine ID returned by the SSH session")
+	}
+	if !poweredOff {
+		t.Fatal("guest did not shut down cleanly")
+	}
+	return id
 }
 
 func TestMissing(t *testing.T) {
-	_, serial, err := buildDisk(t, "")
+	_, serial, err := buildDisk(t, "", "")
 	if !errors.Is(Result(serial, err), ErrMissingInput) {
 		t.Fatal("expected missing input")
 	}
@@ -84,8 +186,45 @@ func TestMissing(t *testing.T) {
 func TestTraversal(t *testing.T) {
 	archive := filepath.Join(t.TempDir(), "escape.tar.gz")
 	run(t, "bsdtar", "-czf", archive, "-s", ",^init$,../outside,", "init")
-	_, serial, err := buildDisk(t, archive)
-	if err != nil || !bytes.Contains(serial, []byte("BOXDWEL INVALID_ARCHIVE\r\n")) || Result(serial, err) == nil {
-		t.Fatalf("expected archive rejection, VM error %v", err)
+	expectRejection(t, archive, keyPair(t), "INVALID_ARCHIVE")
+}
+
+func TestMultipleKeys(t *testing.T) {
+	key := keyPair(t)
+	pub, err := os.ReadFile(key + ".pub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(key+".pub", bytes.Repeat(pub, 2), 0644); err != nil {
+		t.Fatal(err)
+	}
+	expectRejection(t, "/out/rootfs.tar.gz", key, "INVALID_KEY")
+}
+
+func TestExistingAccount(t *testing.T) {
+	root := t.TempDir()
+	for _, path := range []string{"etc", "opt", "home", "usr/bin", "usr/lib"} {
+		if err := os.MkdirAll(filepath.Join(root, path), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, path := range []string{"group", "shadow", "gshadow"} {
+		if err := os.WriteFile(filepath.Join(root, "etc", path), nil, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, "etc/passwd"), []byte("developer:x:42:42::/:/bin/sh\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	archive := filepath.Join(t.TempDir(), "account.tar.gz")
+	run(t, "bsdtar", "-czf", archive, "-C", root, ".")
+	expectRejection(t, archive, keyPair(t), "ACCOUNT_EXISTS")
+}
+
+func expectRejection(t *testing.T, archive, key, reason string) {
+	t.Helper()
+	_, serial, err := buildDisk(t, archive, key)
+	if err != nil || !bytes.Contains(serial, []byte("BOXDWEL "+reason+"\r\n")) || Result(serial, err) == nil {
+		t.Fatalf("expected %s, VM error %v", reason, err)
 	}
 }

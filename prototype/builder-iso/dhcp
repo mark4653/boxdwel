@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    bound|renew)
+        bb=/opt/boxdwel/busybox
+        $bb ifconfig "$interface" "$ip" netmask "$subnet"
+        if [ -n "${router:-}" ]; then
+            $bb ip route replace default via "${router%% *}" dev "$interface"
+        fi
+        if [ -n "${dns:-}" ]; then
+            printf 'nameserver %s\n' "${dns%% *}" >/etc/resolv.conf
+        fi
+        $bb touch /run/network-ready
+        ;;
+esac

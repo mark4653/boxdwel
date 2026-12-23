@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+mkdir -p runtime/etc runtime/opt/boxdwel/lib runtime/usr/bin runtime/usr/lib
+cp /bin/busybox /usr/sbin/dropbear /usr/bin/dropbearkey start dhcp runtime/opt/boxdwel/
+cp -L /usr/lib/libz.so.1 /usr/lib/libutmps.so.0.1 /usr/lib/libskarnet.so.2.16 runtime/opt/boxdwel/lib/
+# shortcut: Ubuntu Base has /lib -> usr/lib and no musl, revisit for Alpine inputs.
+cp -a /lib/ld-musl-x86_64.so.1 /lib/libc.musl-x86_64.so.1 /usr/lib/sudo runtime/usr/lib/
+printf '%s\n' /opt/boxdwel/lib /usr/lib/sudo /usr/lib >runtime/etc/ld-musl-x86_64.path
+cp -p /usr/bin/sudo runtime/usr/bin/
+test -u runtime/usr/bin/sudo
+echo 'developer ALL=(ALL:ALL) NOPASSWD: ALL' >runtime/etc/sudoers
+chmod 0440 runtime/etc/sudoers
+visudo -cf runtime/etc/sudoers
+cat >runtime/etc/inittab <<'END'
+::sysinit:/opt/boxdwel/start
+::shutdown:/opt/boxdwel/busybox umount -a -r
+END
+cd runtime
+find etc opt usr ! -type d -print >../iso/target/files
+bsdtar -cf ../iso/target/runtime.tar -T ../iso/target/files
+printf '%s\n' opt/boxdwel usr/lib/sudo >>../iso/target/files

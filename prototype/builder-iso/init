@@ -14,8 +14,14 @@ mkdir -p /builder /input /boot /newroot
 mount -t iso9660 -o ro,nodev,nosuid,noexec /dev/sr0 /builder
 mount -t iso9660 -o ro,nodev,nosuid,noexec /dev/sr1 /input
 archive=/input/boxdwel/rootfs.tar.gz
-if [ ! -f "$archive" ]; then
+if [ ! -f "$archive" ] || [ ! -f /input/boxdwel/user.pub ]; then
     echo 'BOXDWEL MISSING_INPUT'
+    exit 1
+fi
+if ! awk 'NR != 1 || $1 != "ssh-ed25519" || length($2) != 68 ||
+    $2 !~ /^AAAAC3NzaC1lZDI1NTE5AAAAI[A-P][A-Za-z0-9+\/]+$/ { exit 1 }
+    { print $1, $2 } END { if (!NR) exit 1 }' /input/boxdwel/user.pub >/key; then
+    echo 'BOXDWEL INVALID_KEY'
     exit 1
 fi
 
@@ -27,7 +33,7 @@ if [ "$(cat /sys/class/dmi/id/product_name)" != boxdwel-m2 ] ||
     exit 1
 fi
 echo "Blank target disk verified"
-sfdisk /dev/sda <<'TABLE'
+sfdisk --quiet /dev/sda <<'TABLE'
 label: dos
 start=2048, size=131072, type=83, bootable
 type=83
@@ -40,6 +46,37 @@ if ! bsdtar --chroot --numeric-owner -xpf "$archive" -C /newroot 2>/tar.err || [
     echo 'BOXDWEL INVALID_ARCHIVE'
     exit 1
 fi
+cd /newroot
+for dir in etc home opt usr usr/bin usr/lib; do
+    [ ! -L "$dir" ] && [ -d "$dir" ] || { echo 'BOXDWEL INVALID_LAYOUT'; exit 1; }
+done
+for file in etc/passwd etc/group etc/shadow etc/gshadow; do
+    [ ! -L "$file" ] && [ -f "$file" ] && [ "$(stat -c %h "$file")" = 1 ] ||
+        { echo 'BOXDWEL INVALID_LAYOUT'; exit 1; }
+done
+if grep -q '^developer:' etc/passwd etc/group etc/shadow etc/gshadow ||
+   grep -Eq '^[^:]*:[^:]*:[^:]*:1000:' etc/passwd ||
+   grep -Eq '^[^:]*:[^:]*:1000:' etc/passwd etc/group ||
+   [ -e home/developer ] || [ -L home/developer ]; then
+    echo 'BOXDWEL ACCOUNT_EXISTS'
+    exit 1
+fi
+while read -r file; do
+    if [ -e "$file" ] || [ -L "$file" ]; then
+        echo 'BOXDWEL RUNTIME_CONFLICT'
+        exit 1
+    fi
+done </builder/target/files
+bsdtar --chroot --numeric-owner -xkpf /builder/target/runtime.tar
+echo 'developer:x:1000:1000::/home/developer:/bin/sh' >>etc/passwd
+echo 'developer:x:1000:' >>etc/group
+echo 'developer:*:::::::' >>etc/shadow
+echo 'developer:!::' >>etc/gshadow
+mkdir -m 0700 home/developer home/developer/.ssh
+cp /key home/developer/.ssh/authorized_keys
+chmod 0600 home/developer/.ssh/authorized_keys
+chown -R 1000:1000 home/developer
+cd /
 umount /newroot
 
 mount -t ext4 /dev/sda1 /boot
