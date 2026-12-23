@@ -1,0 +1,32 @@
+# Local settings and credentials
+/.aws/
+/.codex/
+/.agents/
+/.ssh/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Build and test output
+/bin/
+/dist/
+/boxdwel
+*.exe
+*.test
+*.log
+
+# Downloaded root filesystems and generated VM media
+/downloads/
+/.cache/
+/*.tar
+/*.tar.*
+*.iso
+*.viso
+*.img
+*.ova
+*.vdi
+*.vmdk
