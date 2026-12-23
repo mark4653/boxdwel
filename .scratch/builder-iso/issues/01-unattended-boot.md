@@ -1,6 +1,6 @@
 # 빌더 VM의 무인 부팅과 작업 결과 전달 검증
 
-Status: ready-for-agent
+Status: claimed
 Type: prototype
 
 AlmaLinux 게스트에서 QEMU TCG로 Alpine 빌더 ISO를 부팅해 사용자 입력 없이 성공과 실패를 구분할 수 있는가?
@@ -16,3 +16,8 @@ QEMU TCG 실행 가능성을 확인한다. Alpine 공식 패키지로 빌더 ISO
 - 각 실행이 끝나면 이번 실험에서 생성한 임시 VM과 작업 파일만 정리한다. 원본 입력과 기존 VM은 유지한다.
 
 성공 신호 누락과 시간 초과는 로컬 판정 테스트로 확인한다. VirtualBox와 VISO의 실제 동작은 [06](06-windows-roundtrip.md)에서 확인한다.
+
+## Comments
+
+- `prototype/builder-iso`에서 Go 판정 함수가 시리얼 출력과 실행 오류를 받아 성공, 입력 누락, 신호 누락과 시간 초과를 구분하는지 검사한다. 이 검사만으로 부팅 여부를 판정하지 않는다.
+- 실제 ISO 부팅은 네트워크를 끈 QEMU TCG에서 입력 파일이 있는 경우와 없는 경우로 확인한다. 결과는 VirtualBox 동작과 구분한다.
