@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+/bin/busybox --install -s
+trap 'poweroff -f' EXIT
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+modprobe sr_mod
+modprobe isofs
+
+mkdir /input
+for disk in /dev/sr*; do
+    mount -t iso9660 -o ro,nodev,nosuid,noexec "$disk" /input || continue
+    if [ -d /input/boxdwel ]; then
+        if [ ! -f /input/boxdwel/message ]; then
+            echo 'BOXDWEL MISSING_INPUT'
+        elif printf 'hello boxdwel\n' | cmp -s - /input/boxdwel/message; then
+            echo 'BOXDWEL OK'
+        else
+            echo 'BOXDWEL INVALID_INPUT'
+        fi
+        exit
+    fi
+    umount /input
+done
+echo 'BOXDWEL NO_INPUT_MEDIA'

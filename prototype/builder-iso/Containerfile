@@ -1,0 +1,12 @@
+FROM docker.io/library/alpine:3.25.1@sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1
+RUN apk add --no-cache linux-virt mkinitfs syslinux xorriso qemu-system-x86_64
+
+WORKDIR /m1
+COPY init isolinux.cfg ./
+RUN mkdir -p iso/isolinux && \
+    cp /usr/share/syslinux/isolinux.bin /usr/share/syslinux/ldlinux.c32 isolinux.cfg iso/isolinux/ && \
+    cp /boot/vmlinuz-virt iso/vmlinuz && \
+    mkinitfs -F "base ata scsi cdrom" -i /m1/init -o iso/initrd "$(basename /lib/modules/*-virt)" && \
+    xorriso -as mkisofs -quiet -V BOXDWEL_M1 -o builder.iso -R \
+        -b isolinux/isolinux.bin -c isolinux/boot.cat \
+        -no-emul-boot -boot-load-size 4 -boot-info-table iso
