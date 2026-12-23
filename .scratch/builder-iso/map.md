@@ -12,9 +12,9 @@
 
 - [Go CLI와 Windows 호스트 검증](../../docs/adr/0005-go-cli-and-host-testing.md)을 채택했다. 공유 폴더로 실행 파일과 결과를 교환한다.
 - 빌더는 Alpine Live ISO로 실험한다. QEMU TCG는 로컬 검증 도구이며 사용자의 실행 환경에는 요구하지 않는다.
+- [01 실험 결과](issues/01-unattended-boot.md#answer)에서 두 입력을 구분하고 정상 종료했다. 로컬 부팅 검증에는 루트리스 Podman 안의 QEMU TCG를 사용하고 시리얼 결과와 VM 종료 상태를 함께 판정한다.
 
 ## Fog
 
-- 01에서 현재 게스트의 QEMU TCG 실행 가능성과 빌더의 결과 전달을 확인한다.
 - 02와 03에서 커널 공급처와 최소 rootfs의 권한 상승 방법을 검증한다.
 - 06에서 VISO 입력과 OVA를 가져온 뒤의 NAT 포워딩을 확인한다.
