@@ -45,7 +45,7 @@ func archive(t *testing.T, path string) {
 }
 
 func TestBuild(t *testing.T) {
-	for _, scenario := range []string{"success", "incomplete", "corrupt", "no-signal", "aborted", "cancel", "registration-failed", "race", "cleanup-failed"} {
+	for _, scenario := range []string{"success", "incomplete", "corrupt", "no-signal", "aborted", "cancel", "registration-failed", "attach-failed", "race", "cleanup-failed"} {
 		t.Run(scenario, func(t *testing.T) { checkBuild(t, scenario) })
 	}
 }
@@ -65,6 +65,7 @@ func checkBuild(t *testing.T, scenario string) {
 	var id, serial, work string
 	var started, exported, removed, offline, forwarded bool
 	var dvds int
+	closed := make(map[string]bool)
 	fake := func(ctx context.Context, args ...string) (string, error) {
 		val := func(k string) string {
 			i := slices.Index(args, k)
@@ -90,7 +91,18 @@ func checkBuild(t *testing.T, scenario string) {
 			if val("--nic1") == "nat" {
 				forwarded = val("--nat-pf1") == "ssh,tcp,127.0.0.1,2208,,22"
 			}
+		case "createmedium":
+			if scenario == "attach-failed" {
+				file := val("--filename")
+				if err := os.Mkdir(filepath.Dir(file), 0700); err != nil {
+					t.Fatal(err)
+				}
+				return "", os.WriteFile(file, []byte("test disk"), 0600)
+			}
 		case "storageattach":
+			if scenario == "attach-failed" {
+				return "", errors.New("attachment failed")
+			}
 			if val("--type") == "dvddrive" {
 				if val("--medium") == "none" {
 					dvds--
@@ -146,6 +158,15 @@ func checkBuild(t *testing.T, scenario string) {
 				return "", os.WriteFile(cfg.Output, []byte("keep"), 0600)
 			}
 			exported = true
+		case "closemedium":
+			if args[1] == "disk" && args[2] == filepath.Join(work, "boxdwel-"+id, "disk.vdi") {
+				closed["disk"] = true
+				return "", ctx.Err()
+			}
+			if ctx.Err() != nil || args[1] != "dvd" || filepath.Dir(args[2]) != work {
+				t.Fatalf("unsafe closemedium: %v", args)
+			}
+			closed[filepath.Base(args[2])] = true
 		case "unregistervm":
 			if id == "" || args[1] != id {
 				t.Fatal("unrelated VM")
@@ -184,8 +205,14 @@ func checkBuild(t *testing.T, scenario string) {
 			t.Fatal("invalid VM exported")
 		}
 	}
+	if scenario != "registration-failed" && scenario != "cleanup-failed" && (!closed["builder.iso"] || !closed["input.viso"]) {
+		t.Error("temporary DVDs still registered")
+	}
 	if removed != (scenario != "registration-failed") {
 		t.Fatal("wrong VM cleanup")
+	}
+	if scenario == "attach-failed" && !closed["disk"] {
+		t.Fatal("unattached disk not closed")
 	}
 	if scenario == "cleanup-failed" {
 		if _, err := os.Stat(work); err != nil {

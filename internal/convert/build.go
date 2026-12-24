@@ -17,7 +17,7 @@ import (
 
 const productKey = "VBoxInternal/Devices/pcbios/0/Config/DmiSystemProduct"
 
-var errRegistered = errors.New("could not unregister the temporary VM, retained files")
+var errRegistered = errors.New("could not release the temporary VM or media, retained files")
 
 func copyFile(src, dst string) error {
 	in, err := os.Open(src)
@@ -116,6 +116,21 @@ func (c Config) export(ctx context.Context, m vbox.Manager, work, id string, ser
 		defer cancel()
 		if cleanupErr := m.Remove(clean, id, mayRun); cleanupErr != nil {
 			err = errors.Join(err, cleanupErr, errRegistered)
+			return
+		}
+		// A disk created just before a failed attachment outlives the VM.
+		if _, e := os.Lstat(disk); e == nil {
+			if _, e = m(clean, "closemedium", "disk", disk); e != nil {
+				err = errors.Join(err, e, errRegistered)
+			}
+		} else if !errors.Is(e, os.ErrNotExist) {
+			err = errors.Join(err, e, errRegistered)
+		}
+		// Unregistering a VM leaves its DVDs in VirtualBox's media registry.
+		for _, name := range []string{"input.viso", "builder.iso"} {
+			if _, e := m(clean, "closemedium", "dvd", filepath.Join(work, name)); e != nil {
+				err = errors.Join(err, e, errRegistered)
+			}
 		}
 	}()
 	attach := func(port, device, kind, path string) []string {
@@ -150,8 +165,6 @@ func (c Config) export(ctx context.Context, m vbox.Manager, work, id string, ser
 	return m.Commands(ctx,
 		attach("1", "1", "dvddrive", "none"),
 		attach("1", "0", "dvddrive", "none"),
-		[]string{"closemedium", "dvd", filepath.Join(work, "input.viso")},
-		[]string{"closemedium", "dvd", filepath.Join(work, "builder.iso")},
 		[]string{"setextradata", id, productKey},
 		[]string{"modifyvm", id, "--uart-mode1", "disconnected", "--uart1", "off", "--boot1", "disk", "--memory", "2048", "--nic1", "nat", "--nic-type1", "82540EM", "--nat-pf1", rule},
 		[]string{"export", id, "--output", filepath.Join(work, "target.ova"), "--ovf20", "--options", "manifest", "--vsys", "0", "--vmname", c.Hostname},
