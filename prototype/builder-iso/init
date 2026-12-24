@@ -25,10 +25,18 @@ if ! awk 'NR != 1 || $1 != "ssh-ed25519" || length($2) != 68 ||
     exit 1
 fi
 
-# shortcut: one blank 512 MiB QEMU disk, replace with an explicit disk identity for VirtualBox.
-if [ "$(cat /sys/class/dmi/id/product_name)" != boxdwel-m2 ] ||
-   [ "$(cat /sys/block/sda/size)" != 1048576 ] ||
-   ! /usr/bin/cmp -s -n 536870912 /dev/sda /dev/zero; then
+user=$(cat /input/boxdwel/user)
+host=$(cat /input/boxdwel/hostname)
+token=$(cat /input/boxdwel/token)
+case "$user" in ''|root|[-0-9]*|*[!a-z0-9_-]*) echo 'BOXDWEL INVALID_USER'; exit 1;; esac
+case "$host" in ''|-*|*-|*[!a-z0-9-]*) echo 'BOXDWEL INVALID_HOSTNAME'; exit 1;; esac
+[ "${#user}" -le 32 ] && [ "${#host}" -le 63 ] || exit 1
+
+# 512 MiB is the QEMU fixture. The CLI creates an 8 GiB disk.
+sectors=$(cat /sys/block/sda/size)
+if [ "${#token}" != 36 ] || [ "$(cat /sys/class/dmi/id/product_name)" != "boxdwel-$token" ] ||
+   [ -e /sys/block/sdb ] || { [ "$sectors" != 1048576 ] && [ "$sectors" != 16777216 ]; } ||
+   ! /usr/bin/cmp -s -n "$((sectors * 512))" /dev/sda /dev/zero; then
     echo 'BOXDWEL UNSAFE_DISK'
     exit 1
 fi
@@ -54,13 +62,15 @@ for file in etc/passwd etc/group etc/shadow etc/gshadow; do
     [ ! -L "$file" ] && [ -f "$file" ] && [ "$(stat -c %h "$file")" = 1 ] ||
         { echo 'BOXDWEL INVALID_LAYOUT'; exit 1; }
 done
-if grep -q '^developer:' etc/passwd etc/group etc/shadow etc/gshadow ||
-   grep -Eq '^[^:]*:[^:]*:[^:]*:1000:' etc/passwd ||
-   grep -Eq '^[^:]*:[^:]*:1000:' etc/passwd etc/group ||
-   [ -e home/developer ] || [ -L home/developer ]; then
+if grep -q "^${user}:" etc/passwd etc/group etc/shadow etc/gshadow ||
+   [ -e "home/$user" ] || [ -L "home/$user" ]; then
     echo 'BOXDWEL ACCOUNT_EXISTS'
     exit 1
 fi
+uid=$(awk -F: '
+    { used[$3]=1; if (FILENAME=="etc/passwd") used[$4]=1 }
+    END { for (n=1000; n<=60000; n++) if (!(n in used)) { print n; exit }; exit 1 }
+' etc/passwd etc/group)
 while read -r file; do
     if [ -e "$file" ] || [ -L "$file" ]; then
         echo 'BOXDWEL RUNTIME_CONFLICT'
@@ -68,14 +78,18 @@ while read -r file; do
     fi
 done </builder/target/files
 bsdtar --chroot --numeric-owner -xkpf /builder/target/runtime.tar
-echo 'developer:x:1000:1000::/home/developer:/bin/sh' >>etc/passwd
-echo 'developer:x:1000:' >>etc/group
-echo 'developer:*:::::::' >>etc/shadow
-echo 'developer:!::' >>etc/gshadow
-mkdir -m 0700 home/developer home/developer/.ssh
-cp /key home/developer/.ssh/authorized_keys
-chmod 0600 home/developer/.ssh/authorized_keys
-chown -R 1000:1000 home/developer
+sed -i "s/^developer /$user /" etc/sudoers
+chmod 0440 etc/sudoers
+echo "$user" >opt/boxdwel/user
+echo "$host" >opt/boxdwel/hostname
+echo "$user:x:$uid:$uid::/home/$user:/bin/sh" >>etc/passwd
+echo "$user:x:$uid:" >>etc/group
+echo "$user:*:::::::" >>etc/shadow
+echo "$user:!::" >>etc/gshadow
+mkdir -m 0700 "home/$user" "home/$user/.ssh"
+cp /key "home/$user/.ssh/authorized_keys"
+chmod 0600 "home/$user/.ssh/authorized_keys"
+chown -R "$uid:$uid" "home/$user"
 cd /
 umount /newroot
 

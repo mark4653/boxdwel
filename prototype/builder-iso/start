@@ -5,7 +5,7 @@ bb=$bin/busybox
 $bb mount -t tmpfs tmpfs /run
 $bb mkdir -p /dev/pts
 $bb mount -t devpts -o gid=5,mode=620 devpts /dev/pts
-$bb hostname ubuntu-base
+$bb hostname "$($bb cat "$bin/hostname")"
 $bb ip link set lo up
 $bb ip link set eth0 up
 $bb udhcpc -i eth0 -n -q -s "$bin/dhcp"
@@ -15,5 +15,5 @@ if [ ! -f "$bin/hostkey" ]; then
     $bb tr -d '-' </proc/sys/kernel/random/uuid >/etc/machine-id
     $bin/dropbearkey -t ed25519 -f "$bin/hostkey" >/dev/null
 fi
-$bin/dropbear -E -s -w -G developer -r "$bin/hostkey"
+$bin/dropbear -E -s -w -G "$($bb cat "$bin/user")" -r "$bin/hostkey"
 echo 'TARGET READY'

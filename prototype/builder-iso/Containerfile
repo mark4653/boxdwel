@@ -13,6 +13,6 @@ RUN mkdir -p iso/isolinux iso/target && \
     kernel=$(basename /lib/modules/*-virt) && \
     mkinitfs -P /probe -F "base ata scsi cdrom ext4 builder" -i /probe/init -o iso/initrd "$kernel" && \
     mkinitfs -F "base ata scsi ext4 network" -i /probe/target-init -o iso/target/initrd "$kernel" && \
-    xorriso -as mkisofs -quiet -V BOXDWEL_M2 -o builder.iso -R \
+    xorriso -as mkisofs -quiet -V BOXDWEL_M3 -o builder.iso -R \
         -b isolinux/isolinux.bin -c isolinux/boot.cat \
         -no-emul-boot -boot-load-size 4 -boot-info-table iso

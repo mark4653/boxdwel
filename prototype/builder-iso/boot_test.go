@@ -38,6 +38,12 @@ func buildDisk(t *testing.T, rootfs, key string) (string, []byte, error) {
 	if err := os.MkdirAll(input, 0755); err != nil {
 		t.Fatal(err)
 	}
+	const token = "a3f386cb-822e-4aca-ba24-49f787d0cadc"
+	for name, data := range map[string]string{"token": token, "user": "alice", "hostname": "demo-vm"} {
+		if err := os.WriteFile(filepath.Join(input, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if rootfs != "" {
 		run(t, "cp", rootfs, filepath.Join(input, "rootfs.tar.gz"))
 	}
@@ -50,7 +56,7 @@ func buildDisk(t *testing.T, rootfs, key string) (string, []byte, error) {
 	run(t, "truncate", "-s", "512M", disk)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	serial, err := qemu(ctx, disk, "-smbios", "type=1,product=boxdwel-m2", "-boot", "d", "-nic", "none",
+	serial, err := qemu(ctx, disk, "-smbios", "type=1,product=boxdwel-"+token, "-boot", "d", "-nic", "none",
 		"-drive", "file=builder.iso,format=raw,media=cdrom,index=2,readonly=on",
 		"-drive", "file="+iso+",format=raw,media=cdrom,index=3,readonly=on").Output()
 	t.Logf("serial:\n%s", serial)
@@ -118,7 +124,7 @@ func workspace(t *testing.T, disk, key, strict string) []byte {
 			cmd := exec.CommandContext(ctx, "ssh", "-tt", "-F", "/dev/null", "-p", "2222", "-i", identity,
 				"-oBatchMode=yes", "-oIdentitiesOnly=yes", "-oConnectTimeout=5", "-oLogLevel=ERROR",
 				"-oUserKnownHostsFile="+key+".hosts", "-oStrictHostKeyChecking="+strict,
-				"-oPreferredAuthentications="+method, "developer@127.0.0.1", command)
+				"-oPreferredAuthentications="+method, "alice@127.0.0.1", command)
 			// Keep stdin open until Wait so SSH doesn't hang up the guest PTY at startup.
 			if _, err := cmd.StdinPipe(); err != nil {
 				t.Fatal(err)
@@ -129,7 +135,8 @@ func workspace(t *testing.T, disk, key, strict string) []byte {
 tty
 test -t 0
 test -t 1
-test "$(id -un)" = developer
+test "$(id -un)" = alice
+test "$(cat /proc/sys/kernel/hostname)" = demo-vm
 test "$(id -u)" = 1000
 test "$(sudo -n id -u)" = 0
 sudo -n apt-get -qq check
@@ -149,7 +156,7 @@ test "$(readlink /bin)" = usr/bin
 		} else {
 			out = bytes.TrimSpace(out)
 			id = out[bytes.LastIndexByte(out, '\n')+1:]
-			t.Log("SSH terminal: developer (1000), sudo -n id -u = 0, apt-get check passed")
+			t.Log("SSH terminal: alice (1000), sudo -n id -u = 0, apt-get check passed")
 		}
 		if err == nil && strict == "accept-new" {
 			for method, identity := range map[string]string{"publickey": keyPair(t), "password": key} {
@@ -213,7 +220,7 @@ func TestExistingAccount(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(root, "etc/passwd"), []byte("developer:x:42:42::/:/bin/sh\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "etc/passwd"), []byte("alice:x:42:42::/:/bin/sh\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	archive := filepath.Join(t.TempDir(), "account.tar.gz")

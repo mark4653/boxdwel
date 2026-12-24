@@ -3,6 +3,7 @@ package builder
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -34,5 +35,12 @@ func TestNoUnambiguousResult(t *testing.T) {
 		if err := Result([]byte(serial), nil); err == nil || errors.Is(err, ErrMissingInput) {
 			t.Errorf("invalid serial output %q returned %v", serial, err)
 		}
+	}
+}
+
+func TestAccountConflict(t *testing.T) {
+	err := Result([]byte("BOXDWEL ACCOUNT_EXISTS\r\n"), nil)
+	if err == nil || !strings.Contains(err.Error(), "--user") {
+		t.Fatalf("expected prompt to change account: %v", err)
 	}
 }

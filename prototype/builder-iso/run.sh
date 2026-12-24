@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-mkdir -p ../../dist/m2
-out=$(cd ../../dist/m2 && pwd)
+mkdir -p ../../dist/m3/boot
+out=$(cd ../../dist/m3/boot && pwd)
 work=$(mktemp -d "$out/.probe.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
