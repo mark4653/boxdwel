@@ -21,7 +21,8 @@ Alpine rootfs에서도 공통 부팅 절차로 개발을 시작할 수 있으며
 - Ubuntu Base에서 기존 musl을 가진 입력과 같은 방식으로 라이브러리를 분리하자 sudo 플러그인이 `libz.so.1`을 찾지 못했다. 로더가 없는 경우에만 musl의 검색 경로를 함께 설치해 해결했다. 최종 `builder.iso`의 SHA-256은 `0864370f1412ac8d71a723c345f153d4bc98ad961d5a8f908809dbb388c7a43a`다. 같은 ISO에서 Alpine은 59.72초, Ubuntu Base는 60.92초에 각 2회 부팅과 SSH 검사를 통과했다. 잘못된 입력 4개도 거부했다.
 - 실제 CLI로 만든 VDI 크기가 18 MiB에 이르렀을 때 SIGINT를 보냈다. 원본, 출력과 별도 VM은 보존됐지만 VirtualBox의 DVD 목록에서 임시 경로가 즉시 사라지지 않았다. 빈 VM에 두 DVD만 연결해 재현했다. `unregistervm --delete` 뒤에도 두 항목이 남았고 `closemedium dvd`로 해제됐다. 취소·비정상 종료·성공 신호 누락에도 같은 정리를 적용했다.
 - 수정 후 Linux의 VBoxManage 7.2.20과 QEMU를 조합해 VDI가 18 MiB일 때 다시 취소했다. 원본, 기존 OVA, 작업 중 같은 경로에 새로 생긴 파일, 별도 VM 설정, 키와 캐시가 모두 보존됐다. 임시 VM, 하드 디스크, DVD 등록과 작업 폴더는 즉시 사라졌다.
-- VDI를 만든 뒤 첫 `storageattach`만 실패시키면 연결하지 못한 디스크도 등록이 남았다. `5b5c935`에서 해제 처리를 추가하고 격리된 프로필의 실제 VBoxManage로 VM·하드 디스크·DVD 목록이 실행 전과 일치함을 확인했다. `go test ./...`와 Linux 및 Windows amd64 대상 `go vet ./...`가 통과했다. 갱신 실패 시 이전 캐시 보존은 [05의 결과](05-boot-cache.md#answer)를 사용했다.
+- VDI를 만든 뒤 첫 `storageattach`만 실패시키면 연결하지 못한 디스크가 목록에 남았다. `5b5c935`에서 해제 처리를 추가하고 격리된 프로필의 실제 VBoxManage로 VM·하드 디스크·DVD 목록이 실행 전과 일치함을 확인했다. `go test ./...`와 Linux 및 Windows amd64 대상 `go vet ./...`가 통과했다. 갱신 실패 시 이전 캐시 보존은 [05의 결과](05-boot-cache.md#answer)를 사용했다.
+- 공통 빌더와 정리 수정을 포함한 `08a1926`을 Linux와 Windows amd64용으로 빌드했다. Linux에서 [06과 같은 방식](06-windows-roundtrip.md#comments)으로 실행한 `dist/m4/results-4182005024/summary.json`에서 9단계가 모두 통과했다. Ubuntu Base 변환은 117.94초, 두 번의 가져오기와 SSH 검사는 총 41.55초가 걸렸다. 종료 직후 격리한 VirtualBox 프로필의 VM·하드 디스크·DVD 목록이 모두 비었다.
 
 ## Answer
 
