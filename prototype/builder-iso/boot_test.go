@@ -73,22 +73,40 @@ func keyPair(t *testing.T) string {
 	return path
 }
 
+func TestAlpine(t *testing.T) {
+	checkBoot(t, "/out/alpine.tar.gz", `grep -qx ID=alpine /etc/os-release
+test "$(readlink /bin/sh)" = /bin/busybox
+sudo -n apk info --installed busybox
+test ! -e /etc/gshadow
+`)
+}
+
 func TestBoot(t *testing.T) {
+	checkBoot(t, "/out/rootfs.tar.gz", `sudo -n apt-get -qq check
+grep -qx ID=ubuntu /etc/os-release
+grep -qx 'VERSION_ID="24.04"' /etc/os-release
+test "$(stat -c "%u:%g %a" /usr/bin/chage)" = "0:42 2755"
+test "$(readlink /bin)" = usr/bin
+`)
+}
+
+func checkBoot(t *testing.T, rootfs, checks string) {
+	t.Helper()
 	key := keyPair(t)
-	disk, serial, err := buildDisk(t, "/out/rootfs.tar.gz", key)
+	disk, serial, err := buildDisk(t, rootfs, key)
 	if err := Result(serial, err); err != nil {
 		t.Fatal(err)
 	}
 
-	first := workspace(t, disk, key, "accept-new")
-	second := workspace(t, disk, key, "yes")
+	first := workspace(t, disk, key, "accept-new", checks)
+	second := workspace(t, disk, key, "yes", checks)
 	if !bytes.Equal(first, second) || len(bytes.TrimSpace(first)) != 32 {
 		t.Fatal("machine ID missing or changed")
 	}
 	t.Log("work file, host key and machine ID survived a cold boot")
 }
 
-func workspace(t *testing.T, disk, key, strict string) []byte {
+func workspace(t *testing.T, disk, key, strict, checks string) []byte {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -139,12 +157,7 @@ test "$(id -un)" = alice
 test "$(cat /proc/sys/kernel/hostname)" = demo-vm
 test "$(id -u)" = 1000
 test "$(sudo -n id -u)" = 0
-sudo -n apt-get -qq check
-grep -qx ID=ubuntu /etc/os-release
-grep -qx 'VERSION_ID="24.04"' /etc/os-release
-test "$(stat -c "%u:%g %a" /usr/bin/chage)" = "0:42 2755"
-test "$(readlink /bin)" = usr/bin
-`
+` + checks
 		if strict == "accept-new" {
 			script += "echo boxdwel > ~/work"
 		} else {
@@ -156,7 +169,7 @@ test "$(readlink /bin)" = usr/bin
 		} else {
 			out = bytes.TrimSpace(out)
 			id = out[bytes.LastIndexByte(out, '\n')+1:]
-			t.Log("SSH terminal: alice (1000), sudo -n id -u = 0, apt-get check passed")
+			t.Log("SSH terminal: alice (1000), sudo -n id -u = 0, package manager check passed")
 		}
 		if err == nil && strict == "accept-new" {
 			for method, identity := range map[string]string{"publickey": keyPair(t), "password": key} {
@@ -173,6 +186,9 @@ test "$(readlink /bin)" = usr/bin
 	}
 	if err := scanner.Err(); err != nil {
 		t.Fatal(err)
+	}
+	if t.Failed() {
+		t.FailNow()
 	}
 	if id == nil {
 		t.Fatal("no machine ID returned by the SSH session")

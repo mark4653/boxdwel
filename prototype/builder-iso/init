@@ -58,11 +58,15 @@ cd /newroot
 for dir in etc home opt usr usr/bin usr/lib; do
     [ ! -L "$dir" ] && [ -d "$dir" ] || { echo 'BOXDWEL INVALID_LAYOUT'; exit 1; }
 done
-for file in etc/passwd etc/group etc/shadow etc/gshadow; do
+set -- etc/passwd etc/group etc/shadow
+if [ -e etc/gshadow ] || [ -L etc/gshadow ]; then
+    set -- "$@" etc/gshadow
+fi
+for file in "$@"; do
     [ ! -L "$file" ] && [ -f "$file" ] && [ "$(stat -c %h "$file")" = 1 ] ||
         { echo 'BOXDWEL INVALID_LAYOUT'; exit 1; }
 done
-if grep -q "^${user}:" etc/passwd etc/group etc/shadow etc/gshadow ||
+if grep -q "^${user}:" "$@" ||
    [ -e "home/$user" ] || [ -L "home/$user" ]; then
     echo 'BOXDWEL ACCOUNT_EXISTS'
     exit 1
@@ -77,6 +81,23 @@ while read -r file; do
         exit 1
     fi
 done </builder/target/files
+lib=lib
+if [ -L lib ] && [ "$(readlink lib)" = usr/lib ]; then lib=usr/lib; fi
+if [ -L "$lib" ] || [ ! -d "$lib" ] || [ -L etc/inittab ] ||
+   { [ -e etc/inittab ] && [ ! -f etc/inittab ]; }; then
+    echo 'BOXDWEL INVALID_LAYOUT'
+    exit 1
+fi
+# Only install the musl loader if the rootfs does not already supply it.
+if [ ! -e "$lib/ld-musl-x86_64.so.1" ]; then
+    for file in "$lib/ld-musl-x86_64.so.1" "$lib/libc.musl-x86_64.so.1" etc/ld-musl-x86_64.path; do
+        [ ! -L "$file" ] && [ ! -e "$file" ] || { echo 'BOXDWEL RUNTIME_CONFLICT'; exit 1; }
+    done
+    bsdtar --chroot --numeric-owner -xkpf /builder/target/musl.tar -C "$lib"
+    # The setuid sudo plugin needs musl's libz even with a clean environment.
+    printf '%s\n' /opt/boxdwel/lib /usr/lib/sudo /lib /usr/lib >etc/ld-musl-x86_64.path
+fi
+[ -e etc/inittab ] || touch etc/inittab
 bsdtar --chroot --numeric-owner -xkpf /builder/target/runtime.tar
 sed -i "s/^developer /$user /" etc/sudoers
 chmod 0440 etc/sudoers
@@ -85,7 +106,7 @@ echo "$host" >opt/boxdwel/hostname
 echo "$user:x:$uid:$uid::/home/$user:/bin/sh" >>etc/passwd
 echo "$user:x:$uid:" >>etc/group
 echo "$user:*:::::::" >>etc/shadow
-echo "$user:!::" >>etc/gshadow
+if [ -f etc/gshadow ]; then echo "$user:!::" >>etc/gshadow; fi
 mkdir -m 0700 "home/$user" "home/$user/.ssh"
 cp /key "home/$user/.ssh/authorized_keys"
 chmod 0600 "home/$user/.ssh/authorized_keys"

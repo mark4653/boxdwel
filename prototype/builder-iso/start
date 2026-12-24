@@ -13,7 +13,7 @@ $bb udhcpc -i eth0 -n -q -s "$bin/dhcp"
 test -e /run/network-ready
 if [ ! -f "$bin/hostkey" ]; then
     $bb tr -d '-' </proc/sys/kernel/random/uuid >/etc/machine-id
-    $bin/dropbearkey -t ed25519 -f "$bin/hostkey" >/dev/null
+    LD_LIBRARY_PATH=$bin/lib $bin/dropbearkey -t ed25519 -f "$bin/hostkey" >/dev/null
 fi
-$bin/dropbear -E -s -w -G "$($bb cat "$bin/user")" -r "$bin/hostkey"
+LD_LIBRARY_PATH=$bin/lib $bin/dropbear -E -s -w -G "$($bb cat "$bin/user")" -r "$bin/hostkey"
 echo 'TARGET READY'

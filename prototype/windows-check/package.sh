@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
-out=dist/m3
+out=dist/m4
 base=ubuntu-base-24.04.5-base-amd64.tar.gz
 cp "downloads/$base" "$out/$base"
 export GOARCH=amd64 CGO_ENABLED=0

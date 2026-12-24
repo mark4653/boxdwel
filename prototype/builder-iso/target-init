@@ -13,6 +13,8 @@ modprobe e1000
 modprobe af_packet
 echo "TARGET kernel $(uname -r)"
 grep -E '^(ID|VERSION_ID)=' /newroot/usr/lib/os-release
+# Preserve the input's inittab on disk.
+mount --bind /newroot/opt/boxdwel/inittab /newroot/etc/inittab
 mount --move /sys /newroot/sys
 mount --move /dev /newroot/dev
 mount --move /proc /newroot/proc

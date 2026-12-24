@@ -5,7 +5,7 @@
 ## 준비
 
 1. Linux에서 [Ubuntu Base와 빌더 ISO](../builder-iso/README.md)를 준비한다. 저장소 루트에서 `./prototype/windows-check/package.sh`를 실행한다.
-2. 공유 폴더에 새 디렉터리를 만들고 `dist/m3/`에서 `boxdwel.exe`, `boxdwel-check.exe`, `ubuntu-base-24.04.5-base-amd64.tar.gz`, `boot/builder.iso`, `boot/manifest.json`만 같은 구조로 복사한다. 실행 파일은 Windows x64용이다.
+2. 공유 폴더에 새 디렉터리를 만들고 `dist/m4/`에서 `boxdwel.exe`, `boxdwel-check.exe`, `ubuntu-base-24.04.5-base-amd64.tar.gz`, `boot/builder.iso`, `boot/manifest.json`만 같은 구조로 복사한다. 실행 파일은 Windows x64용이다.
 3. Windows에서 VirtualBox 7.2와 OpenSSH 클라이언트를 사용할 수 있어야 한다. 2222번 포트가 사용 중이면 기존 프로세스를 건드리지 않고 중단한다.
 
 ## 한 번의 호스트 실행

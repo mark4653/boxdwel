@@ -4,7 +4,9 @@ Linux rootfs를 VirtualBox에서 가져올 수 있는 OVA로 변환하는 Go CLI
 
 ## 변환
 
-VirtualBox 7.2와 OpenSSH 클라이언트가 있는 Windows x64에서 사용한다. 현재 입력 범위는 **신뢰할 수 있는 Ubuntu Base 24.04.5 amd64**와 OpenSSH 형식의 Ed25519 공개키 한 개다. [Ubuntu의 SHA-256 목록](https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/SHA256SUMS)과 원본을 대조한다. 개인키는 호스트에 둔다.
+Windows x64에서 VirtualBox 7.2와 OpenSSH 클라이언트를 사용하는 환경을 목표로 한다. Windows에서의 실부팅은 [이슈 06](.scratch/builder-iso/issues/06-windows-roundtrip.md)에서 확인한다. 로컬 QEMU에서 시험한 입력은 **Ubuntu Base 24.04.5 amd64**와 **Alpine 미니 rootfs 3.25.1 x86_64**다.
+
+신뢰할 수 있는 원본을 준비하고 [Ubuntu의 SHA-256 목록](https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/SHA256SUMS) 또는 [Alpine의 SHA-256](https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz.sha256)과 대조한다. OpenSSH 형식의 Ed25519 공개키 한 개를 사용하고 개인키는 호스트에 둔다.
 
 ```powershell
 .\boxdwel.exe convert --rootfs .\ubuntu-base-24.04.5-base-amd64.tar.gz --public-key "$HOME\.ssh\id_ed25519.pub" --output .\dev.ova
@@ -35,7 +37,7 @@ VirtualBox 7.2와 OpenSSH 클라이언트가 있는 Windows x64에서 사용한�
 3. 호스트는 명시적 성공 신호와 정상 종료를 확인하고 변환용 매체를 분리한다. 메모리 2 GiB와 NAT를 설정한 뒤 OVA를 내보낸다.
 4. 설정과 디스크의 SHA-256을 OVA 내부 목록과 비교한다. 출력 파일은 덮어쓰지 않는다. 같은 볼륨에서 하드 링크를 지원하는 위치(예: NTFS)를 사용한다.
 
-`Ctrl+C`로 취소하면 이번 실행의 임시 VM과 작업 파일을 정리한다. VM 등록 해제에 실패하면 파일을 보존하고 해당 경로를 오류에 표시한다. VM의 가져오기와 이후 관리는 VirtualBox에서 한다.
+`Ctrl+C`로 취소하면 이번 실행의 임시 VM과 작업 파일을 정리한다. VM이나 매체 등록 해제에 실패하면 파일을 보존하고 해당 경로를 오류에 표시한다. VM의 가져오기와 이후 관리는 VirtualBox에서 한다.
 
 ## 개발
 
@@ -43,9 +45,11 @@ Linux x86_64, Go 1.22 이상과 루트리스 Podman으로 [빌더 ISO](prototype
 
 ```sh
 go test ./...
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o dist/m3/boxdwel.exe ./cmd/boxdwel
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o dist/m4/boxdwel.exe ./cmd/boxdwel
 ```
 
-Windows에서 실제 부팅과 두 번의 가져오기는 [이슈 06](.scratch/builder-iso/issues/06-windows-roundtrip.md)에서 별도로 검증한다. 현재 복사해 넣은 SSH 서버와 sudo는 Ubuntu 패키지 관리자로 갱신되지 않는다.
-
 Windows 검증용 묶음은 [일괄 검사 안내](prototype/windows-check/README.md)에 따라 준비한다. 이 검사는 사용자 개인키를 사용하지 않는다.
+
+## 현재 제약
+
+최소 터미널 환경에서 BusyBox init을 사용한다. systemd 서비스는 지원하지 않는다. 기존 sudo 파일과 충돌하면 변환을 중단한다. 빌더에서 복사한 SSH 서버와 sudo는 게스트 패키지 관리자로 갱신되지 않는다.
