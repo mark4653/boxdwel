@@ -47,3 +47,5 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o dist/m3/boxdwel.ex
 ```
 
 Windows에서 실제 부팅과 두 번의 가져오기는 [이슈 06](.scratch/builder-iso/issues/06-windows-roundtrip.md)에서 별도로 검증한다. 현재 복사해 넣은 SSH 서버와 sudo는 Ubuntu 패키지 관리자로 갱신되지 않는다.
+
+Windows 검증용 묶음은 [일괄 검사 안내](prototype/windows-check/README.md)에 따라 준비한다. 이 검사는 사용자 개인키를 사용하지 않는다.
