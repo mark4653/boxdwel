@@ -26,4 +26,4 @@ Alpine rootfs에서도 공통 부팅 절차로 개발을 시작할 수 있으며
 
 ## Answer
 
-2026-12-24에 [같은 빌더 ISO](../../../prototype/builder-iso/README.md)로 Ubuntu Base 24.04.5와 Alpine 미니 rootfs 3.25.1의 x86_64 부팅, SSH, sudo, 패키지 관리자 실행과 재부팅 후 작업 보존을 QEMU에서 확인했다. 입력에 따라 파일 구조만 확인한다. 기존 sudo와 충돌하는 입력과 systemd 서비스는 지원하지 않는다. 중단 시 원본·기존 VM·출력·캐시 보존을 확인했다. [작업 지도](../map.md#decisions-so-far)에서 남은 단계는 [06의 Windows Ubuntu 검증](06-windows-roundtrip.md)이다. Windows에서 Alpine은 시험하지 않았다.
+2026-12-24에 [같은 빌더 ISO](../../../prototype/builder-iso/README.md)로 Ubuntu Base 24.04.5와 Alpine 미니 rootfs 3.25.1의 x86_64 부팅, SSH, sudo, 패키지 관리자 실행과 재부팅 후 작업 보존을 QEMU에서 확인했다. 입력에 따라 파일 구조만 확인한다. 기존 sudo와 충돌하는 입력과 systemd 서비스는 지원하지 않는다. 중단 시 원본·기존 VM·출력·캐시 보존을 확인했다. [작업 지도](../map.md#decisions-so-far)에 기록한 [06의 Windows 검증](06-windows-roundtrip.md#answer)은 M3 빌더와 Ubuntu Base로 통과했다. Windows에서 M4 빌더와 Alpine은 시험하지 않았다.

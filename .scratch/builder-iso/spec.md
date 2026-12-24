@@ -30,6 +30,6 @@ Windows에서 공식 리눅스 rootfs를 내려받은 개발자가 boxdwel로 OV
 
 CLI의 책임은 OVA 생성까지다. 생성된 VM 관리, 기존 VM 커널 갱신과 데이터 이전, OCI 이미지 직접 입력, systemd 서비스 호환성은 첫 버전에서 제외한다. Docker는 선택 검증 대상이다. Windows 외 호스트와 ARM 지원은 검증된 조합만 명시한다.
 
-공통 커널 공급처와 검증 방식, `sudo`가 없는 rootfs의 권한 상승 방법, VirtualBox에서 가져온 뒤의 포트 포워딩 보존은 실험이 필요하다. 기능을 제공하지 못하면 해당 기준은 미충족으로 남긴다.
+[빌더 실험](../../prototype/builder-iso/README.md)에서는 Alpine의 `linux-virt` 커널과 sudo를 사용했다. [Windows 통합 검사](issues/06-windows-roundtrip.md#answer)에서 OVA를 가져온 뒤 기본 포트 포워딩이 유지되는 것을 확인했다. 빌더에서 복사하는 SSH 서버와 sudo의 갱신 방식은 배포 전에 결정해야 한다.
 
 설계 근거는 [변환 범위](../../docs/adr/0001-rootfs-to-ova.md), [공통 커널](../../docs/adr/0002-shared-kernel-and-minimal-init.md), [갱신](../../docs/adr/0003-update-scope.md), [SSH와 VM 식별](../../docs/adr/0004-ssh-and-vm-identity.md), [구현 및 검증 환경](../../docs/adr/0005-go-cli-and-host-testing.md)에 있다.

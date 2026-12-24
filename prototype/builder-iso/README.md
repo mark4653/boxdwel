@@ -44,4 +44,4 @@ QEMU 검사는 `alice@demo-vm`으로 사용자 지정이 적용되는지 확인�
 - musl 로더가 있는 rootfs는 기존 로더와 검색 경로를 유지한다. 없으면 `/lib`가 가리키는 위치에 로더를 설치하고 sudo 플러그인이 라이브러리를 찾을 수 있도록 `/etc/ld-musl-x86_64.path`를 작성한다.
 - 두 rootfs 모두 빌더의 `sudo`를 사용한다. 기존 sudo 파일과 겹치면 중단한다. 게스트의 패키지 관리자는 복사된 실행 파일을 자동으로 갱신하지 않는다.
 
-VirtualBox의 VISO 입력과 OVA 가져오기는 [이슈 06](../../.scratch/builder-iso/issues/06-windows-roundtrip.md)에서 확인한다.
+[Windows VirtualBox에서 VISO 입력과 OVA 가져오기](../../.scratch/builder-iso/issues/06-windows-roundtrip.md#answer)는 M3 빌더와 Ubuntu Base로 확인했다. 이 문서의 M4 빌더는 로컬 QEMU에서 검증했다.

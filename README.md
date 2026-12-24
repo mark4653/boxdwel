@@ -1,18 +1,18 @@
 # boxdwel
 
-Linux rootfs를 VirtualBox에서 가져올 수 있는 OVA로 변환하는 Go CLI다. 첫 목표는 Windows에서 Ubuntu Base를 가져와 게스트 콘솔을 조작하지 않고 SSH로 접속하는 것이다. [설계와 검증 범위](.scratch/builder-iso/spec.md)는 마일스톤별로 기록한다.
+Linux rootfs와 SSH 공개키로 VirtualBox용 OVA를 만드는 Go CLI다. 완성된 OVA를 가져와 부팅하면 게스트 콘솔에서 설정할 필요 없이 SSH로 접속할 수 있다.
 
 ## 변환
 
-Windows x64에서 VirtualBox 7.2와 OpenSSH 클라이언트를 사용하는 환경을 목표로 한다. Windows에서의 실부팅은 [이슈 06](.scratch/builder-iso/issues/06-windows-roundtrip.md)에서 확인한다. 로컬 QEMU에서 시험한 입력은 **Ubuntu Base 24.04.5 amd64**와 **Alpine 미니 rootfs 3.25.1 x86_64**다.
+Windows x64에서 VirtualBox 7.2와 OpenSSH 클라이언트를 사용한다. `boxdwel.exe`, 동봉된 `boot` 폴더와 Ubuntu Base가 있는 디렉터리에서 PowerShell을 연다.
 
 신뢰할 수 있는 원본을 준비하고 [Ubuntu의 SHA-256 목록](https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/SHA256SUMS) 또는 [Alpine의 SHA-256](https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz.sha256)과 대조한다. OpenSSH 형식의 Ed25519 공개키 한 개를 사용하고 개인키는 호스트에 둔다.
 
 ```powershell
-.\boxdwel.exe convert --rootfs .\ubuntu-base-24.04.5-base-amd64.tar.gz --public-key "$HOME\.ssh\id_ed25519.pub" --output .\dev.ova
+.\boxdwel.exe convert --rootfs .\ubuntu-base-24.04.5-base-amd64.tar.gz --public-key "$HOME\.ssh\id_ed25519.pub" --output "$HOME\dev.ova"
 ```
 
-완성된 OVA를 VirtualBox에 가져와 시작한 뒤 `ssh -p 2222 developer@127.0.0.1`로 접속한다. 개발 계정은 비밀번호 없이 `sudo`를 사용할 수 있으므로 등록한 키를 관리자 자격 증명으로 취급한다.
+사용자 홈 폴더의 `dev.ova`를 VirtualBox에 가져와 시작한 뒤 `ssh -p 2222 developer@127.0.0.1`로 접속한다. 개발 계정은 비밀번호 없이 `sudo`를 사용할 수 있으므로 등록한 키를 관리자 자격 증명으로 취급한다.
 
 | 옵션 | 기본 동작 |
 | --- | --- |
@@ -50,6 +50,13 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o dist/m4/boxdwel.ex
 
 Windows 검증용 묶음은 [일괄 검사 안내](prototype/windows-check/README.md)에 따라 준비한다. 이 검사는 사용자 개인키를 사용하지 않는다.
 
-## 현재 제약
+## 검증 범위와 제약
+
+| [마일스톤](.scratch/builder-iso/spec.md) | 실행 환경 | 검증한 입력과 동작 |
+| --- | --- | --- |
+| [M3 첫 OVA](.scratch/builder-iso/issues/06-windows-roundtrip.md#answer) | Windows x64, VirtualBox 7.2.22 | Ubuntu Base 24.04.5 amd64 변환, 동일 OVA 두 번 가져오기, SSH와 sudo, VM별 호스트 키와 머신 ID |
+| [M4 공통 빌더](.scratch/builder-iso/issues/07-portability-recovery.md#answer) | Linux x86_64, QEMU | Ubuntu Base 24.04.5와 Alpine 미니 rootfs 3.25.1 부팅, SSH와 sudo, 재부팅 후 작업 보존 |
+
+Windows에서 실부팅을 확인한 빌더는 M3다. M4에서 추가한 Alpine 호환성은 로컬에서 확인했다.
 
 최소 터미널 환경에서 BusyBox init을 사용한다. systemd 서비스는 지원하지 않는다. 기존 sudo 파일과 충돌하면 변환을 중단한다. 빌더에서 복사한 SSH 서버와 sudo는 게스트 패키지 관리자로 갱신되지 않는다.
