@@ -16,6 +16,7 @@
 - [02 디스크 부팅](issues/02-bootable-disk.md#answer)에서 Alpine `linux-virt` 커널로 Ubuntu Base 24.04.5를 부팅했다. 빌더와 대상은 커널을 공유하고 초기 파일시스템을 분리한다.
 - [03 첫 SSH 접속](issues/03-ssh-workspace.md#answer)에서 Alpine의 BusyBox init, Dropbear와 sudo로 Ubuntu Base의 터미널 접속과 재부팅 후 작업 보존을 확인했다. 이 구성은 M2 실험용이다.
 - [04 변환 CLI](issues/04-convert-cli.md#answer)로 Linux용 VBoxManage에서 OVA 내보내기와 두 번의 가져오기를 확인했다. 부팅은 QEMU가 맡았고 Windows 검증은 남아 있다.
+- [05 캐시](issues/05-boot-cache.md#answer)는 동봉본 또는 HTTPS 공급원에서 확인한 ISO를 재사용한다. `--refresh` 실패 시 직전 캐시를 보존하고 변환을 중단한다.
 
 ## Fog
 

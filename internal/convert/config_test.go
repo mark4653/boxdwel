@@ -70,3 +70,10 @@ func TestInvalidInput(t *testing.T) {
 		t.Fatal("output changed")
 	}
 }
+
+func TestRefreshOptions(t *testing.T) {
+	c, err := convert.Parse(append(inputs(t), "--refresh", "--boot-source", "https://example.org/amd64"))
+	if err != nil || !c.Refresh || c.BootSource != "https://example.org/amd64" {
+		t.Fatal("refresh options not applied", err)
+	}
+}

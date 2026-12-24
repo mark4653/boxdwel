@@ -13,5 +13,8 @@ CGO_ENABLED=0 go test -c -tags=integration -o "$work/probe.test" .
 podman build --quiet --layers --iidfile "$work/image" .
 podman run --rm --network=none -v "$work:/out:Z" "$(cat "$work/image")" \
     sh -ec '/out/probe.test -test.v -test.failfast -test.timeout=6m && cp builder.iso /out/'
+hash=$(sha256sum "$work/builder.iso")
+printf '{"arch":"amd64","sha256":"%s"}\n' "${hash%% *}" >"$work/manifest.json"
 mv "$work/builder.iso" "$out/builder.iso"
+mv "$work/manifest.json" "$out/manifest.json"
 sha256sum "$out/builder.iso"

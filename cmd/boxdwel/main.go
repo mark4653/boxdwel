@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/mark4653/boxdwel/internal/boot"
 	"github.com/mark4653/boxdwel/internal/convert"
 	"github.com/mark4653/boxdwel/internal/vbox"
 )
@@ -45,7 +46,19 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	iso := filepath.Join(filepath.Dir(exe), "boot", "builder.iso")
+	cache := os.Getenv("BOXDWEL_CACHE_DIR")
+	if cache == "" {
+		root, err := os.UserCacheDir()
+		if err != nil {
+			return err
+		}
+		cache = filepath.Join(root, "boxdwel")
+	}
+	store := boot.Store{Dir: cache, Bundle: filepath.Join(filepath.Dir(exe), "boot"), Source: cfg.BootSource}
+	iso, err := store.Acquire(ctx, cfg.Refresh)
+	if err != nil {
+		return fmt.Errorf("acquire builder: %w", err)
+	}
 	if err := cfg.Build(ctx, m, iso, os.Stderr); err != nil {
 		return err
 	}

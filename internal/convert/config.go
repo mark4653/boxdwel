@@ -17,6 +17,8 @@ import (
 type Config struct {
 	Rootfs, Output, User, Hostname string
 	SSHPort                        int
+	Refresh                        bool
+	BootSource                     string
 	publicKey                      string
 }
 
@@ -29,6 +31,8 @@ func Parse(args []string) (Config, error) {
 	f.StringVar(&c.User, "user", "developer", "guest account")
 	f.StringVar(&c.Hostname, "hostname", "", "guest hostname (default from rootfs filename)")
 	f.IntVar(&c.SSHPort, "ssh-port", 2222, "SSH host port on 127.0.0.1")
+	f.BoolVar(&c.Refresh, "refresh", false, "check the online builder manifest even if cached")
+	f.StringVar(&c.BootSource, "boot-source", "", "trusted HTTPS directory for manifest.json and builder.iso")
 	if err := f.Parse(args); err != nil {
 		return c, err
 	}
