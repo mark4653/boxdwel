@@ -78,30 +78,37 @@ func (s Store) Acquire(ctx context.Context, refresh bool) (string, error) {
 		return "", errors.New("builder source must be an HTTPS directory URL")
 	}
 	dir := filepath.Join(s.Dir, fmt.Sprintf("amd64-%x", sha256.Sum256([]byte(s.Source))))
-	current := filepath.Join(dir, "manifest.json")
-	meta, err := os.ReadFile(current)
+	meta, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", err
 	}
-	cached := err == nil && !refresh
-	if !cached {
-		if refresh {
-			s.Bundle = ""
-		}
-		in, err := s.open(ctx, "manifest.json")
-		if s.Bundle != "" && errors.Is(err, os.ErrNotExist) {
-			s.Bundle = ""
-			in, err = s.open(ctx, "manifest.json")
-		}
-		if err != nil {
-			return "", err
-		}
-		defer in.Close()
-		meta, err = io.ReadAll(io.LimitReader(in, 4097))
-		if err != nil {
-			return "", err
+	if err == nil && !refresh {
+		path, err := s.fromManifest(ctx, dir, meta, true)
+		// A missing ISO is a cache miss. A corrupt ISO is an error.
+		if !errors.Is(err, os.ErrNotExist) {
+			return path, err
 		}
 	}
+	if refresh {
+		s.Bundle = ""
+	}
+	in, err := s.open(ctx, "manifest.json")
+	if s.Bundle != "" && errors.Is(err, os.ErrNotExist) {
+		s.Bundle = ""
+		in, err = s.open(ctx, "manifest.json")
+	}
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	meta, err = io.ReadAll(io.LimitReader(in, 4097))
+	if err != nil {
+		return "", err
+	}
+	return s.fromManifest(ctx, dir, meta, false)
+}
+
+func (s Store) fromManifest(ctx context.Context, dir string, meta []byte, cached bool) (string, error) {
 	var m struct{ Arch, SHA256 string }
 	if len(meta) > 4096 || json.Unmarshal(meta, &m) != nil || m.Arch != "amd64" || len(m.SHA256) != 64 {
 		return "", errors.New("invalid amd64 builder manifest")
@@ -155,7 +162,7 @@ func (s Store) Acquire(ctx context.Context, refresh bool) (string, error) {
 	if err := os.WriteFile(next, meta, 0600); err != nil {
 		return "", err
 	}
-	if err := os.Rename(next, current); err != nil {
+	if err := os.Rename(next, filepath.Join(dir, "manifest.json")); err != nil {
 		return "", err
 	}
 	return path, nil

@@ -124,6 +124,15 @@ func TestBundle(t *testing.T) {
 	if err != nil || filepath.Dir(path) == dir {
 		t.Fatal("not cached", err)
 	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if restored, err := s.Acquire(context.Background(), false); err != nil || restored != path {
+		t.Fatal("could not restore missing ISO from bundle", err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != string(iso) {
+		t.Fatal("incorrect restored ISO", err)
+	}
 	s.Source = "http://invalid.example"
 	if _, err := s.Acquire(context.Background(), false); err == nil {
 		t.Fatal("accepted insecure source")
