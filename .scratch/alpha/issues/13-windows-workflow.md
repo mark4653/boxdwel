@@ -17,3 +17,4 @@ Windows x86_64와 VirtualBox 7.2에서 사용자가 게스트 콘솔을 조작�
 ## Comments
 
 - [M3 일괄 검사](../../builder-iso/issues/06-windows-roundtrip.md#answer)를 확장한다. 로컬 검증은 미리 끝내고 Windows 결과를 기다리는 동안 [14](14-public-review.md)를 진행할 수 있다.
+- [통합 전 검토 제안](../../builder-iso/issues/08-merge-review.md#standards)으로 검사 도구 안에서 중복된 NAT 규칙 문자열을 정리할지 살펴본다. 가져온 VM의 실제 규칙을 확인하는 절차는 유지한다.

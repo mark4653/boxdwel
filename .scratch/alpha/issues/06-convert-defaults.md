@@ -15,3 +15,4 @@ Type: task
 ## Comments
 
 - 선행 이슈가 없다. 현재 프로토타입의 명시적 옵션으로 실행하는 [Windows 검사](../../builder-iso/issues/06-windows-roundtrip.md#answer)를 깨뜨리지 않도록 한다.
+- [통합 전 검토 제안](../../builder-iso/issues/08-merge-review.md#standards)으로 공개키 파일 경로와 검증한 키 내용을 별개로 다루는 방식을 검토한다.
