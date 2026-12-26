@@ -12,7 +12,10 @@ $bb udhcpc -i eth0 -n -q -s "$bin/dhcp"
 # udhcpc can succeed even if its configuration hook failed.
 test -e /run/network-ready
 if [ ! -f "$bin/hostkey" ]; then
-    $bb tr -d '-' </proc/sys/kernel/random/uuid >/etc/machine-id
+    id=$($bb mktemp /etc/machine-id.XXXXXX)
+    $bb tr -d '-' </proc/sys/kernel/random/uuid >"$id"
+    $bb chmod 0444 "$id"
+    $bb mv -fT "$id" /etc/machine-id
     LD_LIBRARY_PATH=$bin/lib $bin/dropbearkey -t ed25519 -f "$bin/hostkey" >/dev/null
 fi
 LD_LIBRARY_PATH=$bin/lib $bin/dropbear -E -s -w -G "$($bb cat "$bin/user")" -r "$bin/hostkey"

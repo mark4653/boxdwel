@@ -103,6 +103,11 @@ sed -i "s/^developer /$user /" etc/sudoers
 chmod 0440 etc/sudoers
 echo "$user" >opt/boxdwel/user
 echo "$host" >opt/boxdwel/hostname
+for file in "$@"; do
+    if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then
+        printf '\n' >>"$file"
+    fi
+done
 echo "$user:x:$uid:$uid::/home/$user:/bin/sh" >>etc/passwd
 echo "$user:x:$uid:" >>etc/group
 echo "$user:*:::::::" >>etc/shadow

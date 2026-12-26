@@ -12,7 +12,9 @@ mount -t ext4 /dev/sda2 /newroot
 modprobe e1000
 modprobe af_packet
 echo "TARGET kernel $(uname -r)"
-grep -E '^(ID|VERSION_ID)=' /newroot/usr/lib/os-release
+if [ -f /newroot/usr/lib/os-release ] && [ ! -L /newroot/usr/lib/os-release ]; then
+    grep -E '^(ID|VERSION_ID)=' /newroot/usr/lib/os-release || :
+fi
 # Preserve the input's inittab on disk.
 mount --bind /newroot/opt/boxdwel/inittab /newroot/etc/inittab
 mount --move /sys /newroot/sys

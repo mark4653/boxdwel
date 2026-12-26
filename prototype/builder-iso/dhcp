@@ -8,7 +8,10 @@ case "$1" in
             $bb ip route replace default via "${router%% *}" dev "$interface"
         fi
         if [ -n "${dns:-}" ]; then
-            printf 'nameserver %s\n' "${dns%% *}" >/etc/resolv.conf
+            conf=$($bb mktemp /etc/resolv.conf.XXXXXX)
+            printf 'nameserver %s\n' "${dns%% *}" >"$conf"
+            $bb chmod 0644 "$conf"
+            $bb mv -fT "$conf" /etc/resolv.conf
         fi
         $bb touch /run/network-ready
         ;;

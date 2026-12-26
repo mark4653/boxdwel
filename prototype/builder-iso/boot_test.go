@@ -81,6 +81,33 @@ test ! -e /etc/gshadow
 `)
 }
 
+func TestMinimalRootfs(t *testing.T) {
+	root := t.TempDir()
+	archive := filepath.Join(t.TempDir(), "minimal.tar.gz")
+	// Use only the verified Alpine fixture in the isolated test container.
+	run(t, "sh", "-ec", `
+cd "$1"
+bsdtar -xzpf /out/alpine.tar.gz
+rm etc/os-release usr/lib/os-release
+for file in passwd group shadow; do
+    contents=$(cat "etc/$file")
+    printf %s "$contents" >"etc/$file"
+done
+ln -s /run/machine-id etc/machine-id
+echo keep >etc/resolver-template
+ln -s resolver-template etc/resolv.conf
+bsdtar -czf "$2" .
+`, "fixture", root, archive)
+	checkBoot(t, archive, `
+test ! -L /etc/machine-id
+sudo -n /opt/boxdwel/busybox env interface=lo ip=127.0.0.1 subnet=255.0.0.0 dns=192.0.2.1 /opt/boxdwel/dhcp renew
+test "$(cat /etc/resolv.conf)" = "nameserver 192.0.2.1"
+test "$(cat /etc/resolver-template)" = keep
+grep -q '^alice:' /etc/group
+sudo -n grep -q '^alice:' /etc/shadow
+`)
+}
+
 func TestBoot(t *testing.T) {
 	checkBoot(t, "/out/rootfs.tar.gz", `sudo -n apt-get -qq check
 grep -qx ID=ubuntu /etc/os-release
@@ -169,7 +196,7 @@ test "$(sudo -n id -u)" = 0
 		} else {
 			out = bytes.TrimSpace(out)
 			id = out[bytes.LastIndexByte(out, '\n')+1:]
-			t.Log("SSH terminal: alice (1000), sudo -n id -u = 0, package manager check passed")
+			t.Log("SSH terminal: alice (1000), sudo -n id -u = 0, rootfs checks passed")
 		}
 		if err == nil && strict == "accept-new" {
 			for method, identity := range map[string]string{"publickey": keyPair(t), "password": key} {
