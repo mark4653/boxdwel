@@ -110,6 +110,19 @@ func (c Config) export(ctx context.Context, m vbox.Manager, work, id string, ser
 	_, err = m(register, "createvm", "--name", name, "--ostype", "Linux_64", "--platform-architecture", "x86", "--uuid", id, "--basefolder", work, "--register")
 	done()
 	if err != nil {
+		// VirtualBox may have registered the machine before the command failed.
+		if _, statErr := os.Lstat(filepath.Join(work, name)); errors.Is(statErr, os.ErrNotExist) && !errors.Is(err, context.DeadlineExceeded) {
+			return err
+		}
+		clean, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+		defer cancel()
+		info, lookupErr := m(clean, "showvminfo", id, "--machinereadable")
+		if lookupErr != nil || !strings.EqualFold(vbox.Field(info, "UUID"), id) || !vbox.MatchesConfig(info, work, name) {
+			return errors.Join(err, lookupErr, errRegistered)
+		}
+		if cleanupErr := m.Remove(clean, id, false); cleanupErr != nil {
+			return errors.Join(err, cleanupErr, errRegistered)
+		}
 		return err
 	}
 	mayRun := false

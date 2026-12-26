@@ -46,7 +46,11 @@ func archive(t *testing.T, path string) {
 }
 
 func TestBuild(t *testing.T) {
-	for _, scenario := range []string{"success", "incomplete", "corrupt", "no-signal", "missing", "aborted", "cancel", "registration-failed", "attach-failed", "race", "cleanup-failed"} {
+	for _, scenario := range []string{
+		"success", "incomplete", "corrupt", "no-signal", "missing", "aborted", "cancel",
+		"registration-failed", "registration-timeout", "registration-mismatch", "registration-unknown",
+		"attach-failed", "race", "cleanup-failed",
+	} {
 		t.Run(scenario, func(t *testing.T) { checkBuild(t, scenario) })
 	}
 }
@@ -63,7 +67,7 @@ func checkBuild(t *testing.T, scenario string) {
 	if err := os.WriteFile(iso, []byte("builder"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	var id, serial, work string
+	var id, serial, work, config string
 	var started, exported, removed, offline, forwarded bool
 	var dvds int
 	closed := make(map[string]bool)
@@ -80,6 +84,20 @@ func checkBuild(t *testing.T, scenario string) {
 			id, work = val("--uuid"), val("--basefolder")
 			if scenario == "registration-failed" {
 				return "", errors.New("registration failed")
+			}
+			if strings.HasPrefix(scenario, "registration-") {
+				name := val("--name")
+				config = filepath.Join(work, name, name+".vbox")
+				if err := os.Mkdir(filepath.Dir(config), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(config, []byte("keep"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if scenario == "registration-mismatch" {
+					return "", errors.New("registration interrupted")
+				}
+				return "", context.DeadlineExceeded
 			}
 		case "modifyvm":
 			if val("--nic1") == "none" {
@@ -133,6 +151,19 @@ func checkBuild(t *testing.T, scenario string) {
 			}
 			stopped = true
 		case "showvminfo":
+			if config != "" {
+				if args[1] != id || ctx.Err() != nil {
+					t.Fatal("invalid registration lookup")
+				}
+				path := config
+				switch scenario {
+				case "registration-unknown":
+					return "", errors.New("lookup failed")
+				case "registration-mismatch":
+					path = filepath.Join(t.TempDir(), filepath.Base(config))
+				}
+				return fmt.Sprintf("UUID=\"%s\"\nname=\"boxdwel-%s\"\nCfgFile=\"%s\"\n", id, id, path), nil
+			}
 			if scenario == "cancel" && !stopped {
 				return "VMState=\"running\"", nil
 			}
@@ -211,6 +242,19 @@ func checkBuild(t *testing.T, scenario string) {
 		if (scenario == "aborted" || scenario == "no-signal") && exported {
 			t.Fatal("invalid VM exported")
 		}
+	}
+	if config != "" {
+		if started || len(closed) != 0 || removed != (scenario == "registration-timeout") {
+			t.Error("unsafe VM or media cleanup after interrupted registration")
+		}
+		if scenario == "registration-timeout" {
+			if _, statErr := os.Stat(work); !errors.Is(statErr, os.ErrNotExist) || !errors.Is(err, context.DeadlineExceeded) {
+				t.Fatal("lost original timeout or left files after unregistering", err, statErr)
+			}
+		} else if data, readErr := os.ReadFile(config); string(data) != "keep" || readErr != nil || !strings.Contains(err.Error(), work) {
+			t.Fatal("VM configuration not retained with a recovery path", err, readErr)
+		}
+		return
 	}
 	if scenario != "registration-failed" && scenario != "cleanup-failed" && (!closed["builder.iso"] || !closed["input.viso"]) {
 		t.Error("temporary DVDs still registered")

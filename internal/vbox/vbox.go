@@ -55,6 +55,15 @@ func Field(info, key string) string {
 	return ""
 }
 
+func MatchesConfig(info, base, name string) bool {
+	got := filepath.Clean(Field(info, "CfgFile"))
+	want := filepath.Join(base, name, name+".vbox")
+	if runtime.GOOS == "windows" {
+		got, want = strings.ToLower(got), strings.ToLower(want)
+	}
+	return Field(info, "name") == name && got == want
+}
+
 func (m Manager) WaitOff(ctx context.Context, id string) error {
 	for {
 		info, err := m(ctx, "showvminfo", id, "--machinereadable")

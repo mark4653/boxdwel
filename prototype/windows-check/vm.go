@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"time"
 
@@ -44,12 +43,7 @@ func (c *check) importVM(ctx context.Context, n, port int) error {
 		return errors.Join(impErr, err)
 	}
 	id := vbox.Field(info, "UUID")
-	cfg := filepath.Clean(vbox.Field(info, "CfgFile"))
-	want := filepath.Join(base, name, name+".vbox")
-	if runtime.GOOS == "windows" {
-		cfg, want = strings.ToLower(cfg), strings.ToLower(want)
-	}
-	if cfg != want || vbox.Field(info, "name") != name || !regexp.MustCompile(`^[0-9a-fA-F-]{36}$`).MatchString(id) {
+	if !vbox.MatchesConfig(info, base, name) || !regexp.MustCompile(`^[0-9a-fA-F-]{36}$`).MatchString(id) {
 		return errors.Join(impErr, errors.New("refusing to manage a VM outside the test folder"))
 	}
 	c.ids = append(c.ids, id)
