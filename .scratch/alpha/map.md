@@ -5,11 +5,14 @@
 - [Windows 프로토타입 검증](../builder-iso/issues/06-windows-roundtrip.md#answer)에서 Ubuntu Base의 OVA 생성, 두 번의 가져오기, SSH, sudo와 `apt-get check`를 확인했다.
 - [Linux 실험](../builder-iso/issues/04-convert-cli.md#comments)에서 전송한 패키지로 make를 설치하고 QEMU 재부팅 후 도구와 파일이 남아 있음을 확인했다.
 - Windows에서 `apt update`, 개발 도구 설치, Git 저장소 복제, 실제 빌드와 동일 VM 재부팅까지 이어지는 흐름은 아직 검증하지 않았다. [검증 지침](../../docs/agents/development.md)에 따라 호스트 검사는 한 번에 묶는다.
+- [현재 CLI](../../internal/convert/config.go)는 `--rootfs`, `--public-key`, `--output`을 모두 요구한다. [Windows 검사 도구](../../prototype/windows-check/main.go)도 이 형식을 사용한다. 아래 단축 명령과 출력 방식은 알파의 구현 목표다.
 - Ubuntu Base 24.04.5 amd64와 Alpine 미니 rootfs 3.25.1 x86_64 원본 목록에는 `sudo`, `sudo-rs`, `doas` 실행 파일과 해당 정책 파일이 없었다. [현재 빌더](../../prototype/builder-iso/make-runtime)는 자체 sudo를 복사한다. [경로 충돌 검사](../../prototype/builder-iso/init)는 기존 `/usr/bin/sudo`나 `/etc/sudoers`가 있으면 중단하지만 `doas`만 있는 입력에서는 별도 sudo가 추가될 수 있다.
 
 ## Decisions-so-far
 
 - 사용 기간과 관계없이 같은 방식으로 OVA를 만든다.
+- [변환 명령](spec.md#변환-명령)은 `boxdwel convert ubuntu.tar.gz`로 시작한다. 기본 출력 위치는 현재 작업 디렉터리다. 공개키가 없으면 키 생성과 경로 지정 방법을 안내하고 중단한다.
+- [진행 상황과 결과](spec.md#진행-상황과-결과)는 단계별로 표시하고 상세 로그는 `--verbose`로 제공한다.
 - [알파 실사용 기준](spec.md)은 첫 프로젝트를 빌드하고 재부팅한 뒤 같은 VM에서 작업을 이어가는 것이다.
 - [배포와 호환성](spec.md#배포와-호환성)은 빌더 ISO를 내장한 단일 실행 파일과 입력의 파일 구조를 기준으로 한다. 우선 지원 대상은 Ubuntu Base이고 Alpine은 실험 대상이다.
 - 호스트 CLI는 OVA 생성까지 담당한다. [알파의 갱신 범위](spec.md#알파의-갱신-범위)는 새 OVA용 빌더 ISO까지다. 게스트의 배포판 패키지는 기존 패키지 관리자로 관리한다.
