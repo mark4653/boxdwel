@@ -2,7 +2,7 @@
 
 ## Notes
 
-[알파 마일스톤](spec.md#알파-마일스톤)은 검토 시점이다. 구현 순서는 각 이슈의 `Blocked by`를 따른다. 프로토타입을 검토해 `main`에 통합한 뒤 번호가 가장 작은 미완료·미배정 이슈 중 선행 조건을 충족한 작업을 시작한다.
+[알파 마일스톤](spec.md#알파-마일스톤)은 검토 시점이다. 구현 순서는 각 이슈의 `Blocked by`를 따른다. 선행 조건을 충족한 미완료·미배정 이슈 중 번호가 가장 작은 작업부터 시작한다.
 
 - [03 공식 파일 변환](issues/03-official-ova.md)과 [06 단축 명령](issues/06-convert-defaults.md)은 지금까지의 실험 결과만으로 시작할 수 있다.
 - 03을 마치면 [04 최초 준비](issues/04-first-download.md), [08 기본 도구](issues/08-default-privileges.md), [09 기존 도구](issues/09-existing-privileges.md), [11 자동 검사](issues/11-ci.md)를 각각 진행할 수 있다. [05 갱신](issues/05-refresh.md)은 04, [07 입력 형식](issues/07-rootfs-formats.md)은 06에 의존한다.
@@ -32,7 +32,7 @@
 - 호스트 CLI는 OVA 생성까지 담당한다. [알파의 갱신 범위](spec.md#알파의-갱신-범위)는 새 OVA용 공통 부팅 구성 요소까지다. 게스트의 배포판 패키지는 기존 패키지 관리자로 관리한다.
 - [개발 계정의 관리자 권한](spec.md#개발-계정의-관리자-권한)은 기존 도구로 제공하고 실제 사용할 명령을 안내한다. 도구가 없을 때만 기본 도구를 제공한다. 기존 정책과 충돌하거나 판단할 수 없으면 변환을 중단한다.
 - 기본 도구는 `sudo`를 우선 검토한다. 배포판 패키지와의 충돌을 피하기 위해 boxdwel이 제공하는 프로그램과 설정을 `/opt/boxdwel` 아래로 분리하는 방향을 잡았다.
-- [협업 절차](../../docs/agents/development.md#브랜치와-협업)에 따라 프로토타입을 함께 검토한 뒤 `main`에 통합하고 이후에는 작업별 단기 브랜치를 쓴다. [자동화 계획](../../docs/agents/development.md#검증과-빌드-자동화-계획)에 따라 반복 검사는 GitHub Actions에서 실행하고 릴리스 후보는 Windows VirtualBox에서 일괄 검증한다.
+- [프로토타입 검토](../builder-iso/issues/08-merge-review.md#answer)를 마치고 `0ff39c4`를 `main`에 통합했다. [협업 절차](../../docs/agents/development.md#브랜치와-협업)에 따라 이후에는 작업별 단기 브랜치를 쓴다. [자동화 계획](../../docs/agents/development.md#검증과-빌드-자동화-계획)에 따라 반복 검사는 GitHub Actions에서 실행하고 릴리스 후보는 Windows VirtualBox에서 일괄 검증한다.
 - boxdwel은 함께 검증한 ISO와 패키지의 [호환 목록](spec.md#알파의-갱신-범위)을 제공한다. `--refresh`는 최신 호환 조합을 조회하고, 전체 검증을 마쳐야 캐시를 교체한다. 실패하면 변환을 중단하고 마지막 정상 캐시를 보존한다.
 - 자체 코드에는 [MIT 라이선스](../../LICENSE)를 적용한다. [첫 공개](spec.md#첫-공개)는 `v0.1.0-alpha.1` 사전 릴리스로 계획한다. 실제 공개는 Windows 결과와 Git 이력·배포물 점검을 함께 검토한 뒤 결정한다.
 

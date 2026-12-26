@@ -20,7 +20,7 @@
 - [05 캐시](issues/05-boot-cache.md#answer)는 동봉본 또는 HTTPS 공급원에서 확인한 ISO를 재사용한다. `--refresh` 실패 시 직전 캐시를 보존하고 변환을 중단한다.
 - [06 Windows 통합](issues/06-windows-roundtrip.md#answer)에서 Windows x64와 VirtualBox 7.2.22로 M3 빌더의 9단계 검사를 통과했다. Ubuntu Base로 만든 OVA를 두 번 가져와 NAT 포워딩, SSH와 sudo, VM별 호스트 키와 머신 ID를 확인했다.
 - [07 호환성과 복구](issues/07-portability-recovery.md#answer)에서 한 빌더로 Ubuntu Base와 Alpine 미니 rootfs를 부팅했다. 파일 구조에 따라 musl과 계정 파일을 처리한다. 디스크 기록 중 취소하거나 연결에 실패해도 기존 자원을 보존하고 임시 매체 등록을 해제했다.
-- [08 통합 전 검토](issues/08-merge-review.md#answer)에서 최소 rootfs 부팅, 게스트 파일 보존, 등록이 불확실한 VM 보호, 캐시 복구와 검사 결과 판정을 수정했다. 사용자와 통합 여부를 검토한 뒤 [알파 작업 지도](../alpha/map.md#notes)를 따른다.
+- [08 통합 전 검토](issues/08-merge-review.md#answer)에서 최소 rootfs 부팅, 게스트 파일 보존, 등록이 불확실한 VM 보호, 캐시 복구와 검사 결과 판정을 수정했다. 2026-12-26에 사용자와 검토한 `0ff39c4`를 `main`에 통합했다. 이후 진행 상황은 [알파 작업 지도](../alpha/map.md#notes)에 기록한다.
 - 후속 알파에서는 [기존 권한 관리 도구를 우선 사용](../alpha/spec.md#개발-계정의-관리자-권한)한다. 기존 OVA와 VM에 복사한 구성 요소의 갱신은 [알파 이후](../alpha/map.md#알파-이후)로 미뤘다.
 
 ## Fog
