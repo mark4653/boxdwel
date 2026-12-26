@@ -2,6 +2,8 @@
 
 Linux rootfs와 SSH 공개키로 VirtualBox용 OVA를 만드는 Go CLI다. 완성된 OVA를 가져와 부팅하면 게스트 콘솔에서 설정할 필요 없이 SSH로 접속할 수 있다.
 
+아래 명령은 `boot` 폴더가 필요한 **현재 프로토타입**을 기준으로 한다. [첫 알파 개발 계획](.scratch/alpha/spec.md)에서는 첫 변환 시 Alpine 공식 파일을 자동으로 내려받고 이후에는 오프라인으로 재사용한다.
+
 ## 변환
 
 Windows x64에서 VirtualBox 7.2와 OpenSSH 클라이언트를 사용한다. `boxdwel.exe`, 동봉된 `boot` 폴더와 Ubuntu Base가 있는 디렉터리에서 PowerShell을 연다.
@@ -60,3 +62,7 @@ Windows 검증용 묶음은 [일괄 검사 안내](prototype/windows-check/READM
 Windows에서 실부팅을 확인한 빌더는 M3다. M4에서 추가한 Alpine 호환성은 로컬에서 확인했다.
 
 최소 터미널 환경에서 BusyBox init을 사용한다. systemd 서비스는 지원하지 않는다. 기존 sudo 파일과 충돌하면 변환을 중단한다. 빌더에서 복사한 SSH 서버와 sudo는 게스트 패키지 관리자로 갱신되지 않는다.
+
+## 라이선스
+
+boxdwel 자체 코드는 [MIT 라이선스](LICENSE)로 제공한다. Alpine 부팅 이미지와 패키지, 사용자가 준비하는 rootfs 등 외부 구성 요소에는 각각의 라이선스가 적용된다.

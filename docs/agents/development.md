@@ -22,7 +22,7 @@
 | 풀 리퀘스트 | Go 단위 테스트, 정적 검사, Windows와 Linux x86_64 빌드 | GitHub Actions |
 | 빌더 관련 변경이 있는 풀 리퀘스트 | QEMU 부팅과 통합 검사 추가 | GitHub Actions |
 | 릴리스 후보 | [알파 실사용 기준](../../.scratch/alpha/spec.md#첫-프로젝트를-빌드하고-작업-이어가기)을 한 번에 검증 | Windows 호스트의 VirtualBox |
-| 릴리스 태그 | Windows와 Linux x86_64 배포용 실행 파일과 SHA-256 체크섬 생성 | GitHub Actions |
+| 릴리스 태그 | [두 실행 파일, 호환 목록과 SHA-256 체크섬](../../.scratch/alpha/spec.md#첫-공개) 생성. 게시 여부는 사용자와 별도로 결정 | GitHub Actions |
 
 ## 검증 원칙
 

@@ -2,6 +2,15 @@
 
 ## Notes
 
+[알파 마일스톤](spec.md#알파-마일스톤)은 검토 시점이다. 구현 순서는 각 이슈의 `Blocked by`를 따른다. 프로토타입을 검토해 `main`에 통합한 뒤 번호가 가장 작은 미완료·미배정 이슈 중 선행 조건을 충족한 작업을 시작한다.
+
+- [03 공식 파일 변환](issues/03-official-ova.md)과 [06 단축 명령](issues/06-convert-defaults.md)은 지금까지의 실험 결과만으로 시작할 수 있다.
+- 03을 마치면 [04 최초 준비](issues/04-first-download.md), [08 기본 도구](issues/08-default-privileges.md), [09 기존 도구](issues/09-existing-privileges.md), [11 자동 검사](issues/11-ci.md)를 각각 진행할 수 있다. [05 갱신](issues/05-refresh.md)은 04, [07 입력 형식](issues/07-rootfs-formats.md)은 06에 의존한다.
+- 04·06·08·09의 동작을 [10 결과 안내](issues/10-conversion-output.md)로 연결한다. 05·07·10이 끝나면 [12 릴리스 후보](issues/12-release-candidate.md)를 준비한다.
+- 같은 후보로 [13 Windows 실사용](issues/13-windows-workflow.md)과 [14 공개 점검](issues/14-public-review.md)을 병행한다. Windows 검증은 공유 폴더를 통해 한 번에 요청한다.
+
+### 프로토타입 검증 기록
+
 - [Windows x86_64와 VirtualBox 7.2.22](../builder-iso/issues/06-windows-roundtrip.md#answer)에서 M3 빌더와 Ubuntu Base 24.04.5 amd64 `.tar.gz`로 OVA 생성, 두 번의 가져오기, SSH, sudo와 `apt-get check`를 확인했다.
 - [Linux x86_64의 M4 검사](../builder-iso/issues/07-portability-recovery.md#answer)에서는 VBoxManage 7.2.20과 QEMU를 조합해 Ubuntu Base를 변환했다. Ubuntu Base와 Alpine 미니 rootfs의 부팅은 QEMU에서 확인했다. Linux VirtualBox 실부팅과 `.tar`, `.tar.xz`, `.tar.zst` 변환은 미검증이다.
 - [Linux 실험](../builder-iso/issues/04-convert-cli.md#comments)에서 전송한 패키지로 make를 설치하고 QEMU 재부팅 후 도구와 파일이 남아 있음을 확인했다.
@@ -24,11 +33,13 @@
 - [개발 계정의 관리자 권한](spec.md#개발-계정의-관리자-권한)은 기존 도구로 제공하고 실제 사용할 명령을 안내한다. 도구가 없을 때만 기본 도구를 제공한다. 기존 정책과 충돌하거나 판단할 수 없으면 변환을 중단한다.
 - 기본 도구는 `sudo`를 우선 검토한다. 배포판 패키지와의 충돌을 피하기 위해 boxdwel이 제공하는 프로그램과 설정을 `/opt/boxdwel` 아래로 분리하는 방향을 잡았다.
 - [협업 절차](../../docs/agents/development.md#브랜치와-협업)에 따라 프로토타입을 함께 검토한 뒤 `main`에 통합하고 이후에는 작업별 단기 브랜치를 쓴다. [자동화 계획](../../docs/agents/development.md#검증과-빌드-자동화-계획)에 따라 반복 검사는 GitHub Actions에서 실행하고 릴리스 후보는 Windows VirtualBox에서 일괄 검증한다.
+- boxdwel은 함께 검증한 ISO와 패키지의 [호환 목록](spec.md#알파의-갱신-범위)을 제공한다. `--refresh`는 최신 호환 조합을 조회하고, 전체 검증을 마쳐야 캐시를 교체한다. 실패하면 변환을 중단하고 마지막 정상 캐시를 보존한다.
+- 자체 코드에는 [MIT 라이선스](../../LICENSE)를 적용한다. [첫 공개](spec.md#첫-공개)는 `v0.1.0-alpha.1` 사전 릴리스로 계획한다. 실제 공개는 Windows 결과와 Git 이력·배포물 점검을 함께 검토한 뒤 결정한다.
 
 ## Fog
 
 - `sudo`의 설정과 플러그인을 분리한 상태에서 관리자 명령이 동작하고 이후 배포판 패키지 설치와 충돌하지 않는지 확인한다. 기존 도구를 사용할 때는 [sudo-rs의 설정 차이](https://github.com/trifectatechfoundation/sudo-rs/blob/main/README.md#differences-from-original-sudo)와 [OpenDoas의 정책 우선순위](https://man.archlinux.org/man/extra/opendoas/doas.conf.5.en)를 확인한다.
-- [현재 CLI](../../internal/boot/store.go)는 자체 빌더 ISO 하나를 기준으로 캐시와 갱신을 처리한다. 여러 공식 파일의 호환 버전을 선택하고 전체 검증이 끝난 뒤 캐시를 전환하는 방식을 정한다.
+- [현재 CLI](../../internal/boot/store.go)는 자체 빌더 ISO 하나를 기준으로 캐시와 갱신을 처리한다. [05](issues/05-refresh.md)에서 사전 릴리스의 호환 목록 조회 경로, 신뢰할 출처, 공식 파일이 교체되거나 사라진 경우의 실패 처리를 검증한다.
 
 ## 알파 이후
 
