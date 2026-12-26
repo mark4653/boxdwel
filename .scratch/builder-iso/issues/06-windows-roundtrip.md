@@ -40,4 +40,4 @@ Windows VirtualBox에서 Ubuntu Base 24.04.5 amd64로 OVA를 만들고, 같은 O
 
 두 게스트 모두 `7.3.11-0-virt` 커널로 부팅해 DHCP 주소를 받았다. `developer`로 접속해 `sudo -n id -u`가 0을 반환했고 `sudo -n apt-get -qq check`도 성공했다. 두 시리얼 로그에서 정상 종료를 확인했다.
 
-[작업 지도](../map.md#decisions-so-far)의 M3 판정 기준을 충족했다. 이 결과는 M3 빌더와 Ubuntu Base 조합에 해당한다. [M4 공통 빌더와 Alpine](07-portability-recovery.md#answer)은 로컬에서 검증했다. 다음 검토 사항은 배포 전 SSH 서버와 sudo의 갱신 방식이다.
+[작업 지도](../map.md#decisions-so-far)의 M3 판정 기준을 충족했다. 이 결과는 M3 빌더와 Ubuntu Base 조합에 해당한다. [M4 공통 빌더와 Alpine](07-portability-recovery.md#answer)은 로컬에서 검증했다. 기존 VM에 복사한 SSH 서버와 sudo의 갱신은 [알파 이후](../../alpha/map.md#알파-이후)로 미뤘다.

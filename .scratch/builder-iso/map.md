@@ -19,8 +19,8 @@
 - [05 캐시](issues/05-boot-cache.md#answer)는 동봉본 또는 HTTPS 공급원에서 확인한 ISO를 재사용한다. `--refresh` 실패 시 직전 캐시를 보존하고 변환을 중단한다.
 - [06 Windows 통합](issues/06-windows-roundtrip.md#answer)에서 Windows x64와 VirtualBox 7.2.22로 M3 빌더의 9단계 검사를 통과했다. Ubuntu Base로 만든 OVA를 두 번 가져와 NAT 포워딩, SSH와 sudo, VM별 호스트 키와 머신 ID를 확인했다.
 - [07 호환성과 복구](issues/07-portability-recovery.md#answer)에서 한 빌더로 Ubuntu Base와 Alpine 미니 rootfs를 부팅했다. 파일 구조에 따라 musl과 계정 파일을 처리한다. 디스크 기록 중 취소하거나 연결에 실패해도 기존 자원을 보존하고 임시 매체 등록을 해제했다.
+- 후속 알파에서는 [기존 권한 관리 도구를 우선 사용](../alpha/spec.md#개발-계정의-관리자-권한)한다. 기존 OVA와 VM에 복사한 구성 요소의 갱신은 [알파 이후](../alpha/map.md#알파-이후)로 미뤘다.
 
 ## Fog
 
-- 복사한 sudo와 Dropbear는 게스트 패키지 관리자가 갱신하지 않는다. 배포 전 업데이트 경로와 기존 패키지가 있는 입력의 처리 방식을 정해야 한다.
 - M4 공통 빌더로 Ubuntu Base와 Alpine을 부팅한 환경은 로컬 QEMU다. Windows에서 확인한 범위는 M3 빌더와 Ubuntu Base다.

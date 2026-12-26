@@ -12,11 +12,15 @@
 - 사용 기간과 관계없이 같은 방식으로 OVA를 만든다.
 - [알파 실사용 기준](spec.md)은 첫 프로젝트를 빌드하고 재부팅한 뒤 같은 VM에서 작업을 이어가는 것이다.
 - [배포와 호환성](spec.md#배포와-호환성)은 빌더 ISO를 내장한 단일 실행 파일과 입력의 파일 구조를 기준으로 한다. 우선 지원 대상은 Ubuntu Base이고 Alpine은 실험 대상이다.
-- 호스트 CLI는 OVA 생성까지 담당한다. 기존 VM의 공통 부팅 구성 요소는 사용자가 게스트 안에서 직접 갱신할 수 있도록 설계한다.
+- 호스트 CLI는 OVA 생성까지 담당한다. [알파의 갱신 범위](spec.md#알파의-갱신-범위)는 새 OVA용 빌더 ISO까지다. 게스트의 배포판 패키지는 기존 패키지 관리자로 관리한다.
 - [개발 계정의 관리자 권한](spec.md#개발-계정의-관리자-권한)은 기존 도구로 제공하고 실제 사용할 명령을 안내한다. 도구가 없을 때만 기본 도구를 제공한다. 기존 정책과 충돌하거나 판단할 수 없으면 변환을 중단한다.
+- 기본 도구는 `sudo`를 우선 검토한다. 배포판 패키지와의 충돌을 피하기 위해 boxdwel이 제공하는 프로그램과 설정을 `/opt/boxdwel` 아래로 분리하는 방향을 잡았다.
 
 ## Fog
 
-- [ADR-0004](../../docs/adr/0004-ssh-and-vm-identity.md#권한-관리-도구)에 따라 기본 도구의 종류와 설치 위치를 정한다. 사용자가 나중에 배포판 패키지를 설치하는 경우도 고려한다. 기존 도구를 사용할 때는 [sudo-rs의 설정 차이](https://github.com/trifectatechfoundation/sudo-rs/blob/main/README.md#differences-from-original-sudo)와 [OpenDoas의 정책 우선순위](https://man.archlinux.org/man/extra/opendoas/doas.conf.5.en)를 확인한다.
+- `sudo`의 설정과 플러그인을 분리한 상태에서 관리자 명령이 동작하고 이후 배포판 패키지 설치와 충돌하지 않는지 확인한다. 기존 도구를 사용할 때는 [sudo-rs의 설정 차이](https://github.com/trifectatechfoundation/sudo-rs/blob/main/README.md#differences-from-original-sudo)와 [OpenDoas의 정책 우선순위](https://man.archlinux.org/man/extra/opendoas/doas.conf.5.en)를 확인한다.
 - [현재 온라인 갱신 경로](../../internal/boot/store.go)는 GitHub의 최신 정식 릴리스를 가리킨다. [GitHub의 최신 릴리스 조회](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)는 사전 릴리스를 제외한다. 알파 빌더의 공급 경로와 캐시 선택 기준을 정한다.
-- [ADR-0003](../../docs/adr/0003-update-scope.md)은 공통 커널을 갱신하려면 새 OVA를 만들도록 정했다. 기존 VM 안에서 갱신할 범위에 커널을 포함할지, 게스트 패키지와 빌더가 제공한 파일의 갱신을 각각 누가 담당할지 정한다.
+
+## 알파 이후
+
+기존 OVA와 VM에 boxdwel이 제공한 구성 요소를 갱신하는 기능은 [ADR-0003](../../docs/adr/0003-update-scope.md)에 따라 알파 범위에서 제외한다. 게스트 안에서 명령을 실행하는 방식과 호스트에서 OVA나 VM에 적용하는 방식은 후속 작업에서 검토한다.
