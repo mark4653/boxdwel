@@ -100,10 +100,17 @@ func (c *check) clean() error {
 		return err
 	}
 	// Never remove files of a VM whose registration might still be live.
-	pending, _ := filepath.Glob(filepath.Join(c.work, ".boxdwel-*"))
-	registered, _ := filepath.Glob(filepath.Join(c.work, "imports", "*", "*.vbox"))
-	if len(pending)+len(registered) > 0 {
-		return errors.New("retained workspace after incomplete VM cleanup")
+	err = filepath.WalkDir(c.work, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if strings.HasPrefix(entry.Name(), ".boxdwel-") || strings.EqualFold(filepath.Ext(entry.Name()), ".vbox") {
+			return fmt.Errorf("retained workspace after incomplete VM cleanup: %s", path)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	return os.RemoveAll(c.work)
 }

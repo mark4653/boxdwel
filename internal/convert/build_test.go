@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/mark4653/boxdwel/internal/convert"
+	builder "github.com/mark4653/boxdwel/prototype/builder-iso"
 )
 
 func archive(t *testing.T, path string) {
@@ -45,7 +46,7 @@ func archive(t *testing.T, path string) {
 }
 
 func TestBuild(t *testing.T) {
-	for _, scenario := range []string{"success", "incomplete", "corrupt", "no-signal", "aborted", "cancel", "registration-failed", "attach-failed", "race", "cleanup-failed"} {
+	for _, scenario := range []string{"success", "incomplete", "corrupt", "no-signal", "missing", "aborted", "cancel", "registration-failed", "attach-failed", "race", "cleanup-failed"} {
 		t.Run(scenario, func(t *testing.T) { checkBuild(t, scenario) })
 	}
 }
@@ -121,6 +122,9 @@ func checkBuild(t *testing.T, scenario string) {
 			}
 			if scenario == "no-signal" {
 				return "", os.WriteFile(serial, []byte("reboot: Power down"), 0600)
+			}
+			if scenario == "missing" {
+				return "", os.WriteFile(serial, []byte("BOXDWEL MISSING_INPUT\r\n"), 0600)
 			}
 			return "", os.WriteFile(serial, []byte("BOXDWEL OK\r\n"), 0600)
 		case "controlvm":
@@ -200,6 +204,9 @@ func checkBuild(t *testing.T, scenario string) {
 		}
 		if scenario == "cancel" && (!stopped || !errors.Is(err, context.Canceled)) {
 			t.Fatal("cancellation lost", err)
+		}
+		if scenario == "missing" && err != builder.ErrMissingInput {
+			t.Fatalf("expected only missing input, got %T: %v", err, err)
 		}
 		if (scenario == "aborted" || scenario == "no-signal") && exported {
 			t.Fatal("invalid VM exported")

@@ -78,7 +78,9 @@ func (c Config) Build(ctx context.Context, m vbox.Manager, iso string, serial io
 			err = fmt.Errorf("%w in %s", err, work)
 			return
 		}
-		err = errors.Join(err, os.RemoveAll(work))
+		if cleanupErr := os.RemoveAll(work); cleanupErr != nil {
+			err = errors.Join(err, cleanupErr)
+		}
 	}()
 	if err = c.stage(work, id, iso); err != nil {
 		return err

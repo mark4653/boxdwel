@@ -37,6 +37,25 @@ func (r *report) save(dir string) error {
 	return os.WriteFile(filepath.Join(dir, "summary.json"), data, 0600)
 }
 
+func (r *report) saveGuestLogs(work, dir string) error {
+	var logErr error
+	for i, name := range []string{"guest1.log", "guest2.log"} {
+		required := r.Steps[fmt.Sprintf("ssh-%d", i+1)] == "pass"
+		b, err := os.ReadFile(filepath.Join(work, name))
+		if os.IsNotExist(err) && !required {
+			continue
+		}
+		if err == nil && required && len(b) == 0 {
+			err = fmt.Errorf("empty serial log: %s", name)
+		}
+		if err == nil {
+			err = logFile(filepath.Join(dir, name), string(b))
+		}
+		logErr = errors.Join(logErr, err)
+	}
+	return logErr
+}
+
 func (r *report) execute(dir string, steps []step) error {
 	for _, s := range steps {
 		r.Steps[s.name] = "not-run"
@@ -63,7 +82,10 @@ func (r *report) execute(dir string, steps []step) error {
 			fmt.Fprintln(&log, err)
 		}
 		fmt.Fprintf(&log, "%s %s %s\n", s.name, r.Steps[s.name], time.Since(started).Round(time.Millisecond))
-		result = errors.Join(result, logFile(filepath.Join(dir, "run.log"), log.String()))
+		if err := logFile(filepath.Join(dir, "run.log"), log.String()); err != nil {
+			r.Steps[s.name] = "fail"
+			result = errors.Join(result, fmt.Errorf("%s log: %w", s.name, err))
+		}
 	}
 	r.Done = true
 	return errors.Join(result, r.save(dir))

@@ -146,10 +146,15 @@ func (c *check) missing(ctx context.Context, dir string) error {
 	if logErr := logFile(filepath.Join(dir, "missing.log"), serial.String()); logErr != nil {
 		return errors.Join(err, logErr)
 	}
-	if !errors.Is(err, builder.ErrMissingInput) {
+	return verifyMissing(cfg.Output, err)
+}
+
+func verifyMissing(output string, err error) error {
+	// A joined cleanup error must fail the check, even if the input was missing.
+	if err != builder.ErrMissingInput {
 		return fmt.Errorf("expected MISSING_INPUT, got %v", err)
 	}
-	if _, statErr := os.Stat(cfg.Output); !errors.Is(statErr, os.ErrNotExist) {
+	if _, statErr := os.Lstat(output); !errors.Is(statErr, os.ErrNotExist) {
 		return errors.New("unexpected OVA after missing input")
 	}
 	return nil
@@ -203,15 +208,7 @@ func run() error {
 			if c.work == "" {
 				return nil
 			}
-			var logErr error
-			for _, name := range []string{"guest1.log", "guest2.log"} {
-				b, e := os.ReadFile(filepath.Join(c.work, name))
-				if e == nil {
-					logErr = errors.Join(logErr, logFile(filepath.Join(dir, name), string(b)))
-				} else if !os.IsNotExist(e) {
-					logErr = errors.Join(logErr, e)
-				}
-			}
+			logErr := r.saveGuestLogs(c.work, dir)
 			if err := c.clean(); err != nil {
 				fmt.Println("Retained", c.work)
 				return errors.Join(logErr, err)
