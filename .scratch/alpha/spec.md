@@ -4,7 +4,18 @@
 
 ## 배포와 호환성
 
-Windows용 실행 파일에 빌더 ISO를 내장해 처음부터 오프라인으로 변환할 수 있게 한다. 사용자는 rootfs 이미지와 SSH 공개키를 준비한다. 변환 가능 여부는 입력의 파일 구조와 필요한 구성 요소를 기준으로 판단한다. Ubuntu Base amd64를 우선 지원하고 Alpine 미니 rootfs x86_64는 실험 대상으로 둔다. 다른 rootfs는 실제로 확인한 조합과 구분한다.
+첫 알파는 VirtualBox 7.2 계열을 대상으로 한다. Windows와 Linux용 실행 파일을 각각 배포한다. 두 실행 파일 모두 빌더 ISO를 내장해 사용자가 rootfs 이미지와 SSH 공개키를 준비하면 첫 변환부터 오프라인으로 실행할 수 있게 한다.
+
+| 구분 | 공식 지원 목표 | 실험적 지원 목표 |
+| --- | --- | --- |
+| 호스트 | Windows x86_64 | Linux x86_64 |
+| 게스트 입력 | Ubuntu Base amd64 | Alpine 미니 rootfs x86_64 |
+
+호스트와 게스트의 지원 수준은 각각 표시한다. 변환 가능 여부는 입력의 파일 구조와 필요한 구성 요소를 기준으로 판단한다. [실제 검증 기록](map.md#notes)에는 호스트, VirtualBox 버전과 입력 조합을 구분해 남긴다.
+
+### 입력 형식
+
+로컬 파일 하나에 루트 파일시스템을 담은 `.tar`, `.tar.gz`, `.tar.xz`, `.tar.zst`를 지원한다. Docker·OCI 이미지와 WSL 전용 형식의 직접 입력, macOS와 ARM64 지원은 알파 이후에 검토한다.
 
 ## 변환 명령
 
@@ -22,13 +33,13 @@ boxdwel convert ubuntu.tar.gz --user dev --ssh-port 2223 --output mydev.ova
 
 | 생략한 옵션 | 기본 동작 |
 | --- | --- |
-| `--output` | 입력 파일명 끝의 `.tar.gz`를 `.ova`로 바꾸고 명령을 실행한 디렉터리에 저장한다. |
+| `--output` | [지원하는 확장자](#입력-형식) 전체를 `.ova`로 바꾸고 명령을 실행한 디렉터리에 저장한다. |
 | `--public-key` | 호스트 사용자 홈의 `.ssh/id_ed25519.pub`에서 OpenSSH Ed25519 공개키 한 개를 읽는다. |
 | `--user` | `developer` 계정을 만든다. |
-| `--hostname` | 입력 파일명에서 호스트 이름을 유도한다. |
+| `--hostname` | 지원하는 확장자 전체를 뺀 입력 파일명에서 호스트 이름을 유도한다. |
 | `--ssh-port` | 호스트 `127.0.0.1:2222`를 게스트의 TCP 22번 포트로 연결한다. |
 
-예를 들어 `C:\work`에서 `boxdwel convert D:\images\ubuntu.tar.gz`를 실행하면 `C:\work\ubuntu.ova`가 생성된다. 개발용 VM의 기본 메모리는 2 GiB이며 디스크는 8 GiB로 동적 할당한다.
+예를 들어 `C:\work`에서 `boxdwel convert D:\images\ubuntu.tar.xz`를 실행하면 `C:\work\ubuntu.ova`가 생성되고 호스트 이름은 `ubuntu`가 된다. 개발용 VM의 기본 메모리는 2 GiB이며 디스크는 8 GiB로 동적 할당한다.
 
 ### 공개키가 없는 경우
 

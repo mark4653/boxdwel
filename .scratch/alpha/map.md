@@ -2,10 +2,12 @@
 
 ## Notes
 
-- [Windows 프로토타입 검증](../builder-iso/issues/06-windows-roundtrip.md#answer)에서 Ubuntu Base의 OVA 생성, 두 번의 가져오기, SSH, sudo와 `apt-get check`를 확인했다.
+- [Windows x86_64와 VirtualBox 7.2.22](../builder-iso/issues/06-windows-roundtrip.md#answer)에서 M3 빌더와 Ubuntu Base 24.04.5 amd64 `.tar.gz`로 OVA 생성, 두 번의 가져오기, SSH, sudo와 `apt-get check`를 확인했다.
+- [Linux x86_64의 M4 검사](../builder-iso/issues/07-portability-recovery.md#answer)에서는 VBoxManage 7.2.20과 QEMU를 조합해 Ubuntu Base를 변환했다. Ubuntu Base와 Alpine 미니 rootfs의 부팅은 QEMU에서 확인했다. Linux VirtualBox 실부팅과 `.tar`, `.tar.xz`, `.tar.zst` 변환은 미검증이다.
 - [Linux 실험](../builder-iso/issues/04-convert-cli.md#comments)에서 전송한 패키지로 make를 설치하고 QEMU 재부팅 후 도구와 파일이 남아 있음을 확인했다.
 - Windows에서 `apt update`, 개발 도구 설치, Git 저장소 복제, 실제 빌드와 동일 VM 재부팅까지 이어지는 흐름은 아직 검증하지 않았다. [검증 지침](../../docs/agents/development.md)에 따라 호스트 검사는 한 번에 묶는다.
 - [현재 CLI](../../internal/convert/config.go)는 `--rootfs`, `--public-key`, `--output`을 모두 요구한다. [Windows 검사 도구](../../prototype/windows-check/main.go)도 이 형식을 사용한다. 아래 단축 명령과 출력 방식은 알파의 구현 목표다.
+- 현재 입력 검사는 gzip 압축을 전제하고 [VISO 구성](../../internal/convert/build.go)과 [빌더](../../prototype/builder-iso/init)가 `rootfs.tar.gz`라는 파일명을 공유한다. 추가 형식을 구현할 때 입력 검사부터 전개까지 함께 확인한다.
 - Ubuntu Base 24.04.5 amd64와 Alpine 미니 rootfs 3.25.1 x86_64 원본 목록에는 `sudo`, `sudo-rs`, `doas` 실행 파일과 해당 정책 파일이 없었다. [현재 빌더](../../prototype/builder-iso/make-runtime)는 자체 sudo를 복사한다. [경로 충돌 검사](../../prototype/builder-iso/init)는 기존 `/usr/bin/sudo`나 `/etc/sudoers`가 있으면 중단하지만 `doas`만 있는 입력에서는 별도 sudo가 추가될 수 있다.
 
 ## Decisions-so-far
@@ -14,7 +16,8 @@
 - [변환 명령](spec.md#변환-명령)은 `boxdwel convert ubuntu.tar.gz`로 시작한다. 기본 출력 위치는 현재 작업 디렉터리다. 공개키가 없으면 키 생성과 경로 지정 방법을 안내하고 중단한다.
 - [진행 상황과 결과](spec.md#진행-상황과-결과)는 단계별로 표시하고 상세 로그는 `--verbose`로 제공한다.
 - [알파 실사용 기준](spec.md)은 첫 프로젝트를 빌드하고 재부팅한 뒤 같은 VM에서 작업을 이어가는 것이다.
-- [배포와 호환성](spec.md#배포와-호환성)은 빌더 ISO를 내장한 단일 실행 파일과 입력의 파일 구조를 기준으로 한다. 우선 지원 대상은 Ubuntu Base이고 Alpine은 실험 대상이다.
+- [첫 알파](spec.md#배포와-호환성)는 VirtualBox 7.2 계열을 대상으로 빌더 ISO를 내장한 Windows 및 Linux x86_64 실행 파일을 배포한다. Windows와 Ubuntu Base를 우선 지원하고 Linux 호스트와 Alpine 입력은 실험 대상으로 둔다.
+- [입력 형식](spec.md#입력-형식)은 `.tar`, `.tar.gz`, `.tar.xz`, `.tar.zst`다. 같은 이름의 rootfs는 압축 방식과 관계없이 기본 출력 파일명과 호스트 이름이 같다.
 - 호스트 CLI는 OVA 생성까지 담당한다. [알파의 갱신 범위](spec.md#알파의-갱신-범위)는 새 OVA용 빌더 ISO까지다. 게스트의 배포판 패키지는 기존 패키지 관리자로 관리한다.
 - [개발 계정의 관리자 권한](spec.md#개발-계정의-관리자-권한)은 기존 도구로 제공하고 실제 사용할 명령을 안내한다. 도구가 없을 때만 기본 도구를 제공한다. 기존 정책과 충돌하거나 판단할 수 없으면 변환을 중단한다.
 - 기본 도구는 `sudo`를 우선 검토한다. 배포판 패키지와의 충돌을 피하기 위해 boxdwel이 제공하는 프로그램과 설정을 `/opt/boxdwel` 아래로 분리하는 방향을 잡았다.
