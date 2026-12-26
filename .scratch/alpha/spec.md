@@ -4,7 +4,15 @@
 
 ## 배포와 호환성
 
-첫 알파는 VirtualBox 7.2 계열을 대상으로 한다. Windows와 Linux용 실행 파일을 각각 배포한다. 두 실행 파일 모두 빌더 ISO를 내장해 사용자가 rootfs 이미지와 SSH 공개키를 준비하면 첫 변환부터 오프라인으로 실행할 수 있게 한다.
+첫 알파는 VirtualBox 7.2 계열을 대상으로 한다. Windows와 Linux용 실행 파일에 boxdwel의 스크립트와 구성 정보를 담는다. 사용자는 VirtualBox, rootfs 이미지와 SSH 공개키를 준비한다. Windows에서 WSL, Docker, Podman을 설치하거나 빌드 스크립트를 직접 실행할 필요가 없어야 한다.
+
+### 빌더 준비
+
+첫 변환에는 인터넷 연결이 필요하다. 입력 검사 후 호스트 CLI가 Alpine 공식 공급원에서 필요한 부팅 파일과 패키지를 내려받아 무결성을 검증하고 로컬에 저장한다. boxdwel에서 미리 조립한 ISO를 배포하지 않는다. [무인 부팅 실험](issues/01-local-builder.md)으로 이 구성을 검증하며 기존 프로토타입은 비교용으로 유지한다.
+
+이후에는 검증된 캐시가 있으면 네트워크 없이 같은 명령으로 변환한다. 빌더 VM에는 네트워크를 연결하지 않는다. 캐시가 없고 다운로드할 수 없으면 필요한 파일과 연결 조건을 안내하고 중단한다.
+
+### 지원 환경
 
 | 구분 | 공식 지원 목표 | 실험적 지원 목표 |
 | --- | --- | --- |
@@ -54,7 +62,7 @@ boxdwel convert ubuntu.tar.gz --user dev --ssh-port 2223 --output mydev.ova
 
 ## 알파의 갱신 범위
 
-호스트의 `boxdwel convert --refresh`는 새 OVA를 만들 때 사용할 빌더 ISO를 온라인에서 확인한다. 게스트의 배포판 패키지는 평소처럼 `apt`, `apk` 등으로 관리한다.
+호스트의 `boxdwel convert --refresh`는 캐시가 있어도 새 OVA에 사용할 빌더 구성 요소를 온라인에서 확인한다. [갱신에 실패하면](../../docs/adr/0003-update-scope.md) 마지막 정상 캐시를 보존하고 변환을 중단한다. 게스트의 배포판 패키지는 평소처럼 `apt`, `apk` 등으로 관리한다.
 
 기존 OVA와 VM에 boxdwel이 넣은 커널, BusyBox, Dropbear, 기본 권한 관리 도구의 갱신은 [알파 이후의 과제](map.md#알파-이후)로 미룬다. 알파에서 이 구성 요소들의 새 버전을 사용하려면 해당 버전이 포함된 빌더로 새 OVA를 만들어야 한다.
 
@@ -78,6 +86,6 @@ boxdwel convert ubuntu.tar.gz --user dev --ssh-port 2223 --output mydev.ova
 6. `git clone`으로 실제 프로젝트를 받아 빌드한다.
 7. 같은 VM을 재부팅하고 SSH로 다시 접속한다. 설치한 도구와 작업 파일이 남아 있고 같은 프로젝트를 계속 빌드할 수 있어야 한다.
 
-패키지 목록 갱신과 프로젝트 다운로드는 SSH로 접속한 뒤에 한다. [빌더 ISO를 확보한 뒤 오프라인으로 변환](../../docs/adr/0002-shared-kernel-and-minimal-init.md)할 수 있어야 한다는 조건은 유지한다.
+게스트의 패키지 목록 갱신과 프로젝트 다운로드는 SSH로 접속한 뒤에 한다. [공통 부팅 구성 요소를 확보한 뒤 오프라인으로 변환](../../docs/adr/0002-shared-kernel-and-minimal-init.md)할 수 있어야 한다는 조건은 유지한다.
 
 검증 근거와 남은 결정은 [알파 작업 지도](map.md)에 기록한다.

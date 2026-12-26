@@ -16,9 +16,10 @@
 - [변환 명령](spec.md#변환-명령)은 `boxdwel convert ubuntu.tar.gz`로 시작한다. 기본 출력 위치는 현재 작업 디렉터리다. 공개키가 없으면 키 생성과 경로 지정 방법을 안내하고 중단한다.
 - [진행 상황과 결과](spec.md#진행-상황과-결과)는 단계별로 표시하고 상세 로그는 `--verbose`로 제공한다.
 - [알파 실사용 기준](spec.md)은 첫 프로젝트를 빌드하고 재부팅한 뒤 같은 VM에서 작업을 이어가는 것이다.
-- [첫 알파](spec.md#배포와-호환성)는 VirtualBox 7.2 계열을 대상으로 빌더 ISO를 내장한 Windows 및 Linux x86_64 실행 파일을 배포한다. Windows와 Ubuntu Base를 우선 지원하고 Linux 호스트와 Alpine 입력은 실험 대상으로 둔다.
+- [첫 알파](spec.md#배포와-호환성)는 VirtualBox 7.2 계열을 대상으로 Windows 및 Linux x86_64 실행 파일을 배포한다. Windows와 Ubuntu Base를 우선 지원하고 Linux 호스트와 Alpine 입력은 실험 대상으로 둔다.
+- [빌더 준비](spec.md#빌더-준비)는 자체 스크립트와 구성 정보를 실행 파일에 담고, 첫 변환 시 Alpine 공식 파일을 직접 받아 호스트에서 검증한 뒤 캐시하는 방식을 우선한다. [01 무인 부팅 실험](issues/01-local-builder.md) 동안 기존 M4 빌더를 유지한다.
 - [입력 형식](spec.md#입력-형식)은 `.tar`, `.tar.gz`, `.tar.xz`, `.tar.zst`다. 같은 이름의 rootfs는 압축 방식과 관계없이 기본 출력 파일명과 호스트 이름이 같다.
-- 호스트 CLI는 OVA 생성까지 담당한다. [알파의 갱신 범위](spec.md#알파의-갱신-범위)는 새 OVA용 빌더 ISO까지다. 게스트의 배포판 패키지는 기존 패키지 관리자로 관리한다.
+- 호스트 CLI는 OVA 생성까지 담당한다. [알파의 갱신 범위](spec.md#알파의-갱신-범위)는 새 OVA용 공통 부팅 구성 요소까지다. 게스트의 배포판 패키지는 기존 패키지 관리자로 관리한다.
 - [개발 계정의 관리자 권한](spec.md#개발-계정의-관리자-권한)은 기존 도구로 제공하고 실제 사용할 명령을 안내한다. 도구가 없을 때만 기본 도구를 제공한다. 기존 정책과 충돌하거나 판단할 수 없으면 변환을 중단한다.
 - 기본 도구는 `sudo`를 우선 검토한다. 배포판 패키지와의 충돌을 피하기 위해 boxdwel이 제공하는 프로그램과 설정을 `/opt/boxdwel` 아래로 분리하는 방향을 잡았다.
 - [협업 절차](../../docs/agents/development.md#브랜치와-협업)에 따라 프로토타입을 함께 검토한 뒤 `main`에 통합하고 이후에는 작업별 단기 브랜치를 쓴다. [자동화 계획](../../docs/agents/development.md#검증과-빌드-자동화-계획)에 따라 반복 검사는 GitHub Actions에서 실행하고 릴리스 후보는 Windows VirtualBox에서 일괄 검증한다.
@@ -26,7 +27,7 @@
 ## Fog
 
 - `sudo`의 설정과 플러그인을 분리한 상태에서 관리자 명령이 동작하고 이후 배포판 패키지 설치와 충돌하지 않는지 확인한다. 기존 도구를 사용할 때는 [sudo-rs의 설정 차이](https://github.com/trifectatechfoundation/sudo-rs/blob/main/README.md#differences-from-original-sudo)와 [OpenDoas의 정책 우선순위](https://man.archlinux.org/man/extra/opendoas/doas.conf.5.en)를 확인한다.
-- [현재 온라인 갱신 경로](../../internal/boot/store.go)는 GitHub의 최신 정식 릴리스를 가리킨다. [GitHub의 최신 릴리스 조회](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)는 사전 릴리스를 제외한다. 알파 빌더의 공급 경로와 캐시 선택 기준을 정한다.
+- [현재 CLI](../../internal/boot/store.go)는 자체 빌더 ISO 하나를 기준으로 캐시와 갱신을 처리한다. 여러 공식 파일의 호환 버전을 선택하고 전체 검증이 끝난 뒤 캐시를 전환하는 방식을 정한다.
 
 ## 알파 이후
 
