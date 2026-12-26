@@ -101,7 +101,9 @@ boxdwel convert ubuntu.tar.gz --user dev --ssh-port 2223 --output mydev.ova
 
 ## 첫 공개
 
-첫 버전은 GitHub 사전 릴리스 `v0.1.0-alpha.1`로 공개한다. [MIT 라이선스](../../LICENSE)는 boxdwel 자체 코드에 적용한다. 배포할 실행 파일에 포함된 [Go 런타임](https://go.dev/LICENSE)과 외부 의존성의 고지 조건을 확인한다.
+2026-12-26에 [소스 저장소](https://github.com/mark4653/boxdwel)를 공개했다. [MIT 라이선스](../../LICENSE)는 boxdwel 자체 코드에 적용한다.
+
+첫 실행 파일은 GitHub 사전 릴리스 `v0.1.0-alpha.1`로 배포할 계획이다. 실행 파일에 포함된 [Go 런타임](https://go.dev/LICENSE)과 외부 의존성의 고지 조건을 확인한다.
 
 | 배포 파일 | 용도 |
 | --- | --- |
@@ -112,7 +114,7 @@ boxdwel convert ubuntu.tar.gz --user dev --ssh-port 2223 --output mydev.ova
 
 Alpine ISO와 APK, 사용자 rootfs와 OVA, SSH 키, 검증 도구와 로그는 배포 파일에서 제외한다. 한국어 사용 안내에 지원 범위, 첫 다운로드 조건, SSH 접속 방법과 갱신 한계를 명시한다. 번역 자동화는 후속 작업으로 둔다.
 
-동일한 릴리스 후보로 Windows 실사용 검증과 Git 이력 및 배포물의 개인정보·라이선스 점검을 진행한다. 두 결과와 배포 파일을 사용자와 함께 검토한 뒤 공개 여부를 결정한다. 빌드나 태그 생성만으로 저장소를 공개하거나 릴리스를 게시하지 않는다.
+동일한 릴리스 후보로 Windows 실사용 검증과 Git 이력 및 배포물의 개인정보·라이선스 점검을 진행한다. 두 결과와 배포 파일을 사용자와 함께 검토한 뒤 릴리스 게시 여부를 결정한다. 빌드나 태그 생성만으로 릴리스를 게시하지 않는다.
 
 ## 알파 마일스톤
 

@@ -34,7 +34,7 @@
 - 기본 도구는 `sudo`를 우선 검토한다. 배포판 패키지와의 충돌을 피하기 위해 boxdwel이 제공하는 프로그램과 설정을 `/opt/boxdwel` 아래로 분리하는 방향을 잡았다.
 - [프로토타입 검토](../builder-iso/issues/08-merge-review.md#answer)를 마치고 `0ff39c4`를 `main`에 통합했다. [협업 절차](../../docs/agents/development.md#브랜치와-협업)에 따라 이후에는 작업별 단기 브랜치를 쓴다. [자동화 계획](../../docs/agents/development.md#검증과-빌드-자동화-계획)에 따라 반복 검사는 GitHub Actions에서 실행하고 릴리스 후보는 Windows VirtualBox에서 일괄 검증한다.
 - boxdwel은 함께 검증한 ISO와 패키지의 [호환 목록](spec.md#알파의-갱신-범위)을 제공한다. `--refresh`는 최신 호환 조합을 조회하고, 전체 검증을 마쳐야 캐시를 교체한다. 실패하면 변환을 중단하고 마지막 정상 캐시를 보존한다.
-- 자체 코드에는 [MIT 라이선스](../../LICENSE)를 적용한다. [첫 공개](spec.md#첫-공개)는 `v0.1.0-alpha.1` 사전 릴리스로 계획한다. 실제 공개는 Windows 결과와 Git 이력·배포물 점검을 함께 검토한 뒤 결정한다.
+- [소스 공개](issues/14-public-review.md#comments)를 마쳤다. 자체 코드에는 [MIT 라이선스](../../LICENSE)를 적용한다. [첫 알파 릴리스](spec.md#첫-공개)는 Windows 결과와 Git 이력·배포물 점검을 함께 검토한 뒤 게시 여부를 결정한다.
 
 ## Fog
 
