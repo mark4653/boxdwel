@@ -20,4 +20,4 @@ Type: task
 
 ## Answer
 
-2026-12-24에 [빌더 캐시](../../../README.md#빌더-iso와-오프라인-변환)를 구현했다. 아키텍처와 SHA-256이 맞는 ISO를 확보한 뒤에만 활성 목록을 교체한다. 갱신 실패 시 VM을 만들지 않는다. 공개 릴리스는 게시하지 않았고 기본 GitHub 공급원의 실제 배포는 미검증이다. [작업 지도](../map.md#decisions-so-far)에 따라 다음은 [06 Windows 일괄 검증](06-windows-roundtrip.md)이다.
+2026-12-24에 [빌더 캐시](../../../internal/boot/store.go)를 구현했다. 아키텍처와 SHA-256이 맞는 ISO를 확보한 뒤에만 활성 목록을 교체한다. 갱신 실패 시 VM을 만들지 않는다. 공개 릴리스는 게시하지 않았고 기본 GitHub 공급원의 실제 배포는 미검증이다. [작업 지도](../map.md#decisions-so-far)에 따라 다음은 [06 Windows 일괄 검증](06-windows-roundtrip.md)이다.
